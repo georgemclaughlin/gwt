@@ -94,6 +94,8 @@ jobs:
         run: cargo +1.96.0 install --path crates/gwt-core --locked --root "$RUNNER_TEMP/gwt-install"
       - name: Verify the consumer product and generated site
         run: python tools/verify_product.py --gwt "$RUNNER_TEMP/gwt-install/bin/gwt"
+      - name: Check policy comparison coverage
+        run: python tools/policy_matrix.py --gwt "$RUNNER_TEMP/gwt-install/bin/gwt" --check
       - name: Check independent research and packaging tools
         run: python -m unittest discover
       - name: Check editor and host integration

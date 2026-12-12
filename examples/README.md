@@ -10,6 +10,8 @@ engine in product qualification and CI. It covers delivery, refunds through
 focused review fixtures, inventory, contracts, arithmetic, decisions, expected
 failures, and larger adapted programs. Run an entry with `gwt validate FILE`.
 
+- [Compare pricing and expense rules on bounded inputs](policy_domains/README.md)
+- [Compare returns policies and generate a regression scenario](native_commerce/README.md)
 - [Typed requests and delivery decisions](native_delivery/README.md)
 - [Ordered inventory reservation](native_reservation/README.md)
 - [Named calculations and return values](native_return_values/README.md)
