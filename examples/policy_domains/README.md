@@ -1,6 +1,6 @@
 # Review monetary and collection policies over bounded inputs
 
-Use a development build of `gwt` from the repository root. These domains
+Use GWT Preview 2 from the repository root. These domains
 describe specific questions. A successful run covers every generated request
 within the file. It makes no claim about other inputs.
 

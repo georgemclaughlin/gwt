@@ -1,7 +1,7 @@
 # Read, change, explain, review
 
-This walkthrough uses the installed **GWT Preview 1** executable.
-[Install it](installation.html), download the [matching example](https://github.com/georgemclaughlin/gwt/releases/download/preview-1/delivery-example.zip),
+This walkthrough uses the installed **GWT Preview 2** executable.
+[Install it](installation.html), download the [matching example](https://github.com/georgemclaughlin/gwt/releases/download/preview-2/delivery-example.zip),
 unzip it, and open a terminal in `delivery-example/`. No source checkout,
 Python, or Rust toolchain is needed. The policy is
 delivery pricing: nonmembers pay 5 up to 1,000g and 9 above that; members pay
