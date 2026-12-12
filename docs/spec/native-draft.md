@@ -455,6 +455,9 @@ budgets and accept no override. See
 
 ## 12. Validation and review contract
 
+The experimental [change document](../change-spec.md) is a separate tooling input
+for checking proposed request outcomes. Its grammar does not extend program source.
+
 `check` establishes static acceptance. `format --check` checks canonical layout.
 `test` executes entry scenarios and fails if there are none. `validate` combines
 checking, formatting and scenario gates; declaration-only modules require an

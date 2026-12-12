@@ -15,6 +15,9 @@ newline. `{ X }` means repetition, `[ X ]` means optional, and quoted strings
 are source tokens. Spaces shown between words are significant separators;
 these productions do not promise arbitrary whitespace between every token.
 
+The standalone [change document grammar](change-spec.md#document-grammar)
+belongs to policy comparison tooling. Its clauses are outside program source.
+
 ## Layout, names, and literals
 
 Source spellings and user-defined names match case-sensitively. Uppercase marks

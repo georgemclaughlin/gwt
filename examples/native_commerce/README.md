@@ -18,7 +18,7 @@ gwt capture baseline.gwt --request "assess return" --input day45.json > day45.ca
 gwt capture baseline.gwt --request "assess return" --input gift.json > gift.case.json
 gwt corpus day45.case.json gift.case.json > cases.json
 gwt policy-diff baseline.gwt candidate.gwt --request "assess return" \
-  --expect expected.json --html review.html --corpus cases.json \
+  --change extend-refunds.change --html review.html --corpus cases.json \
   --witness 1:2 --scenario regression --text
 gwt validate regression/captured_scenario_1.gwt
 ```
@@ -29,8 +29,9 @@ two defect flags and five proof states. Only the day-45 capture changes.
 The gift retains its credit. Inspect the executed returns and the generated
 day-45 scenario before deciding whether to keep the new expectation.
 
-[expected.json](expected.json) describes the permitted change independently
-of the source. To exercise the gate, copy the candidate, change the defective
+The [change document](extend-refunds.change) compiles to the same expectation
+as [expected.json](expected.json). Use `--expect expected.json` to run the JSON
+version. See the [grammar and scope](../../docs/change-spec.md). To exercise the gate, copy the candidate, change the defective
 deadline to 44 and run the comparison with that copy and fresh output paths.
 The expectation fails, and the second witness is now day 44. Expand **Missing**
 to see the expected day-45 refund. **Matched** covers days 31–44. Follow

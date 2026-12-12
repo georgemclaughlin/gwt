@@ -1,0 +1,11 @@
+CHANGE extend defective goods refund deadline
+REQUEST assess return
+
+GIVEN facts.defective is true
+AND facts.proof.kind == "receipt"
+AND facts.proof.verified is true
+AND facts.days > 30
+AND facts.days <= 45
+
+THEN decision changes from "deny" to "refund"
+PRESERVE OTHERWISE

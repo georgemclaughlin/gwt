@@ -10,6 +10,7 @@ summarizes what works and what still needs evidence.
 | Understand execution | [Execution model](native-execution-model.md), [semantic decisions](native-semantics.md), [grammar](native-grammar.md) |
 | Work with an agent | [Authoring loop](agent-authoring.md), [design principles](design-principles.md) |
 | Embed or debug | [Embedding](native-embedding.md), [editor](native-editor.md), [profiling](native-profiling.md) |
+| Specify a permitted change | [Change document grammar and example](change-spec.md) |
 | Compare policies | [Complete comparison](policy-diff.md), [coverage matrix](policy-matrix.md), [returns walkthrough](../examples/native_commerce/README.md) |
 | Review changes | [Cases](native-cases.md), [review decisions](native-review-decisions.md), [migration](native-migration.md), [regressions](native-regressions.md) |
 | Contribute | [Contributor guide](contributing.md), [architecture](architecture.md), [feature coverage](native-conformance.md) |

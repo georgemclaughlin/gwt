@@ -4,6 +4,8 @@
 
 mod bundle;
 mod cases;
+mod change_spec;
+pub use change_spec::compile_change_spec;
 mod editor;
 mod editor_completion;
 pub use editor_completion::{CompletionItem, EditorCompletion, complete_editor};

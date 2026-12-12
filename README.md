@@ -40,6 +40,7 @@ nine captured cases and leaves reviewer decisions pending.
 | [Review walkthrough](docs/native-review-walkthrough.md) | Read, change, explain, and review one policy |
 | [Policy comparison](docs/policy-diff.md) | Find every changed outcome region for a supported request (development build) |
 | [Pricing and expenses](examples/policy_domains/README.md) | Compare every order or list within explicit input bounds (development build) |
+| [Change specifications](docs/change-spec.md) | Describe the one outcome change a proposal may make (development build) |
 | [Returns walkthrough](examples/native_commerce/README.md) | Check intended changes, review captures and generate a regression scenario (development build) |
 | [Editor](vscode-gwt/README.md) | Checking, navigation, formatting, and execution in VS Code |
 | [Embed GWT](docs/native-embedding.md) | Rust library and host boundaries |

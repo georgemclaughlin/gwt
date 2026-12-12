@@ -2,7 +2,8 @@ mod expectations;
 mod groups;
 use gwt_core::{
     Corpus, MAX_CORPUS_BYTES, ProgramLimits, capture_request, compare_bounded_policies,
-    compare_policies, compile_file, render_review_html, review_corpus, scenario_from_case,
+    compare_policies, compile_change_spec, compile_file, render_review_html, review_corpus,
+    scenario_from_case,
 };
 use serde_json::{Value, json};
 use std::{error::Error, fmt::Write, fs::OpenOptions, io::Write as _, path::Path};
@@ -22,6 +23,7 @@ pub(super) fn run(args: &[String]) -> Result<(bool, String), Box<dyn Error>> {
                     | "--html"
                     | "--corpus"
                     | "--expect"
+                    | "--change"
                     | "--witness"
                     | "--scenario"
             )
@@ -37,6 +39,18 @@ pub(super) fn run(args: &[String]) -> Result<(bool, String), Box<dyn Error>> {
     if options.contains_key("--witness") != options.contains_key("--scenario") {
         return Err("use --witness REGION:INPUT with --scenario NEW_DIRECTORY".into());
     }
+    if options.contains_key("--change")
+        && (options.contains_key("--expect") || options.contains_key("--domain"))
+    {
+        return Err(
+            "--change requires full comparison and cannot be combined with --domain or --expect"
+                .into(),
+        );
+    }
+    let change = options
+        .get("--change")
+        .map(|path| super::read_bounded(path, 65536))
+        .transpose()?;
     let domain = options
         .get("--domain")
         .map(|path| -> Result<Value, Box<dyn Error>> {
@@ -51,13 +65,17 @@ pub(super) fn run(args: &[String]) -> Result<(bool, String), Box<dyn Error>> {
     };
     let result = compile(baseline).and_then(|a| {
         let b = compile(candidate)?;
+        let intent = change
+            .as_deref()
+            .map(|source| compile_change_spec(&a, request, source, options["--change"]))
+            .transpose()?;
         match &domain {
             Some(spec) => compare_bounded_policies(&a, &b, request, spec),
             None => compare_policies(&a, &b, request),
         }
-        .map(|report| (a, b, report))
+        .map(|report| (a, b, report, intent))
     });
-    let (baseline, candidate, mut report) = match result {
+    let (baseline, candidate, mut report, intent) = match result {
         Ok(pair) => pair,
         Err(d) if text => return Ok((false, d.to_string())),
         Err(d) => {
@@ -70,8 +88,15 @@ pub(super) fn run(args: &[String]) -> Result<(bool, String), Box<dyn Error>> {
     };
     let mut passed = true;
     let mut review = None;
-    if let Some(path) = options.get("--expect") {
-        let expected: Value = serde_json::from_str(&super::read_bounded(path, 8 * 1024 * 1024)?)?;
+    let expected = if let Some(path) = options.get("--expect") {
+        Some(serde_json::from_str(&super::read_bounded(
+            path,
+            8 * 1024 * 1024,
+        )?)?)
+    } else {
+        intent
+    };
+    if let Some(expected) = expected {
         let changes: Vec<_> = report["changes"]
             .as_array()
             .unwrap()
@@ -118,7 +143,7 @@ pub(super) fn run(args: &[String]) -> Result<(bool, String), Box<dyn Error>> {
         vec![]
     };
     if let Some(path) = options.get("--html") {
-        let mut section = region_html(&report, &groups, review.as_ref());
+        let mut section = region_html(&report, &groups, review.as_ref(), change.as_deref());
         let html = if let Some(source) = options.get("--corpus") {
             section.push_str(
                 "<h2>Captured cases</h2><p>Saved decisions apply only to the cases below.</p>",
@@ -177,6 +202,7 @@ fn region_html(
     report: &Value,
     groups: &[groups::Group],
     review: Option<&expectations::Review>,
+    change: Option<&str>,
 ) -> String {
     let scope = if report.get("domain").is_some() {
         "Bounded inputs only"
@@ -190,6 +216,14 @@ fn region_html(
     );
     if let Some(domain) = report.get("domain") {
         write!(out,"<p class=scope>This comparison covers only the declared input combinations.</p><details class=meta><summary>Input domain</summary><pre>{}</pre></details>",escape(&serde_json::to_string_pretty(domain).unwrap())).unwrap();
+    }
+    if let Some(source) = change {
+        write!(
+            out,
+            "<details class=meta><summary>Change specification</summary><pre>{}</pre></details>",
+            escape(source)
+        )
+        .unwrap();
     }
     if let Some(review) = review {
         out.push_str(&review.render(report, true));
