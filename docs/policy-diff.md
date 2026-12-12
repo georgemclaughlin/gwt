@@ -98,7 +98,7 @@ or imply that every combination of the displayed values changed.
 
 ## Compare expected and observed changes
 
-For one region and one scalar output, use a [readable change document](change-spec.md)
+For disjoint regions with scalar or record outputs, use a [readable change document](change-spec.md)
 with `--change FILE.change` instead of JSON. Both formats use the same exact check.
 
 Combine `--expect` with `--html` or `--text` to reconcile the expected changes

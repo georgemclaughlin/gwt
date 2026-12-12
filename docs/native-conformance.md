@@ -20,7 +20,7 @@ make the remaining examples conformant.
 
 | Feature | Current support | Authoritative evidence |
 | --- | --- | --- |
-| [Change documents](change-spec.md) | Single-region expectations, typed literals, optional variants and exact integer bounds | [Compiler and CLI tests](../crates/gwt-core/tests/change_spec.rs) |
+| [Change documents](change-spec.md) | Disjoint regions, complete record outputs, typed literals, optional variants and exact integer bounds | [Compiler and CLI tests](../crates/gwt-core/tests/change_spec.rs) |
 | [Bounded comparison](policy-diff.md#bounded-inputs) | Exact price ranges, ordered lists, arbitrary checked request execution within the supplied domain | [Bounded comparison tests](../crates/gwt-core/tests/bounded_policy_diff.rs), [pricing and expense walkthrough](../examples/policy_domains/README.md) |
 | [Policy comparison](policy-diff.md) | Finite domains, optional and variant payloads, integer and decimal thresholds, early returns, combined offline review | [Integration tests](../crates/gwt-core/tests/policy_diff.rs), [catalog and study fixture matrix](policy-matrix.md) |
 | Native declaration completion | Fresh imported behavior/request/type names, parameter snippets, declared contracts, incomplete call/type lines; no scoped field/local inference | `tests/editor_completion.rs`: contexts, current overlays, UTF-8 ranges, duplicate suppression, bounds, invalid queries; [packaged installed-editor and execution-preservation evidence](../evaluations/native_editor/2026-10-16-completion/README.md) |

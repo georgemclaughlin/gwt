@@ -167,6 +167,79 @@ fn transition<'a>(line: &Clause<'_>, s: &'a str) -> Result<(&'a str, &'a str)> {
     Ok((&s[..end], next))
 }
 
+type Effects<'a> = BTreeMap<&'a str, (&'a Clause<'a>, &'a str)>;
+
+fn effect<'a>(effects: &mut Effects<'a>, line: &'a Clause<'a>, prefix: &str) -> Result<()> {
+    let (field, action) = line
+        .after(prefix)?
+        .split_once(' ')
+        .ok_or_else(|| invalid(&line.span, "expected output path and transition"))?;
+    if effects.insert(field, (line, action)).is_some() {
+        return Err(invalid(&line.span, format!("duplicate output {field}")));
+    }
+    Ok(())
+}
+
+fn output(ty: &Type, path: &str, effects: &mut Effects<'_>, span: &Span) -> Result<(Json, Json)> {
+    if let Type::Record(fields) = ty {
+        let (mut before, mut after) = (json!({}), json!({}));
+        for (field, child) in fields {
+            (before[field], after[field]) =
+                output(child, &format!("{path}.{field}"), effects, span)?;
+        }
+        return Ok((before, after));
+    }
+    if !matches!(
+        ty,
+        Type::Boolean
+            | Type::BooleanUnion(_)
+            | Type::Integer
+            | Type::IntegerUnion(_)
+            | Type::Decimal
+            | Type::DecimalUnion(_)
+            | Type::Text
+            | Type::TextUnion(_)
+    ) {
+        return Err(invalid(span, format!("unsupported output type for {path}")));
+    }
+    let (line, action) = effects
+        .remove(path)
+        .ok_or_else(|| invalid(span, format!("missing output {path}")))?;
+    let parse = |raw| literal_for(ty, &line.literal(raw)?, &line.span);
+    if let Some(raw) = action.strip_prefix("stays ") {
+        let value = parse(raw)?;
+        return Ok((value.clone(), value));
+    }
+    let values = action.strip_prefix("changes from ").ok_or_else(|| {
+        invalid(
+            &line.span,
+            "expected changes from VALUE to VALUE or stays VALUE",
+        )
+    })?;
+    let (old, new) = transition(line, values)?;
+    let pair = (parse(old)?, parse(new)?);
+    if pair.0 == pair.1 {
+        return Err(invalid(&line.span, "expected different outcomes"));
+    }
+    Ok(pair)
+}
+
+// Conditions follow the same schema traversal. Different variant payloads
+// are disjoint because their required kind discriminators differ.
+fn overlap(left: &[Json], right: &[Json]) -> bool {
+    let below = |a: &Json, b: &Json| match (a["max"].as_str(), b["min"].as_str()) {
+        (Some(x), Some(y)) => x.parse::<BigInt>().unwrap() < y.parse::<BigInt>().unwrap(),
+        _ => false,
+    };
+    left.len() == right.len()
+        && left.iter().zip(right).all(|(a, b)| {
+            a["field"] == b["field"]
+                && a.get("equals") == b.get("equals")
+                && !below(a, b)
+                && !below(b, a)
+        })
+}
+
 /// Check a standalone change document against a baseline request and produce the
 /// same JSON object accepted by policy-diff --expect.
 pub fn compile_change_spec(
@@ -216,62 +289,55 @@ pub fn compile_change_spec(
         .into_iter()
         .find(|r| r.name == request)
         .ok_or_else(|| invalid(&header.span, "unknown request"))?;
-    let mut facts = Facts::new();
-    let given = lines
-        .next()
-        .ok_or_else(|| invalid(&site, "expected GIVEN"))?;
-    constrain(&mut facts, given, given.after("GIVEN ")?)?;
-    while let Some(line) = lines.next_if(|l| l.text.starts_with("AND ")) {
-        constrain(&mut facts, line, line.after("AND ")?)?;
-    }
-    let mut conditions = vec![];
     let inputs: BTreeMap<_, _> = req.inputs.into_iter().map(|p| (p.name, p.ty)).collect();
-    for (path, ty) in inputs {
-        input(ty, path, &mut facts, &mut conditions, &given.span)?;
-    }
-    if let Some((path, (_, span))) = facts.first_key_value() {
-        return Err(invalid(span, format!("unknown or inactive input {path}")));
-    }
-    let then = lines
-        .next()
-        .ok_or_else(|| invalid(&site, "expected THEN"))?;
-    let (field, values) = then
-        .after("THEN ")?
-        .split_once(" changes from ")
-        .ok_or_else(|| invalid(&then.span, "expected OUTPUT changes from VALUE to VALUE"))?;
-    let [output] = req.outputs.as_slice() else {
-        return Err(invalid(
-            &then.span,
-            "expected a request with one scalar output",
-        ));
-    };
-    if !matches!(
-        output.ty,
-        Type::Boolean
-            | Type::BooleanUnion(_)
-            | Type::Integer
-            | Type::IntegerUnion(_)
-            | Type::Decimal
-            | Type::DecimalUnion(_)
-            | Type::Text
-            | Type::TextUnion(_)
-    ) {
-        return Err(invalid(
-            &then.span,
-            "expected a request with one scalar output",
-        ));
-    }
-    if field != output.name {
-        return Err(invalid(
-            &then.span,
-            format!("expected output {}", output.name),
-        ));
-    }
-    let (old, new) = transition(then, values)?;
-    let before = literal_for(output.ty, &then.literal(old)?, &then.span)?;
-    let after = literal_for(output.ty, &then.literal(new)?, &then.span)?;
-    if before == after {
-        return Err(invalid(&then.span, "expected different outcomes"));
+    let mut changes: Vec<Json> = vec![];
+    loop {
+        let mut facts = Facts::new();
+        let given = lines
+            .next()
+            .ok_or_else(|| invalid(&site, "expected GIVEN"))?;
+        constrain(&mut facts, given, given.after("GIVEN ")?)?;
+        while let Some(line) = lines.next_if(|l| l.text.starts_with("AND ")) {
+            constrain(&mut facts, line, line.after("AND ")?)?;
+        }
+        let mut conditions = vec![];
+
+        for (path, ty) in &inputs {
+            input(ty, path, &mut facts, &mut conditions, &given.span)?;
+        }
+        if let Some((path, (_, span))) = facts.first_key_value() {
+            return Err(invalid(span, format!("unknown or inactive input {path}")));
+        }
+        let then = lines
+            .next()
+            .ok_or_else(|| invalid(&site, "expected THEN"))?;
+        let mut effects = Effects::new();
+        effect(&mut effects, then, "THEN ")?;
+        while let Some(line) = lines.next_if(|l| l.text.starts_with("AND ")) {
+            effect(&mut effects, line, "AND ")?;
+        }
+        let (mut before, mut after) = (json!({}), json!({}));
+        for p in &req.outputs {
+            (before[p.name], after[p.name]) = output(p.ty, p.name, &mut effects, &then.span)?;
+        }
+        if let Some((path, (line, _))) = effects.first_key_value() {
+            return Err(invalid(&line.span, format!("unknown output {path}")));
+        }
+        if before == after {
+            return Err(invalid(&then.span, "at least one output must change"));
+        }
+        if changes
+            .iter()
+            .any(|c| overlap(c["where"].as_array().unwrap(), &conditions))
+        {
+            return Err(invalid(&given.span, "region overlaps an earlier GIVEN"));
+        }
+        changes.push(
+            json!({"where":conditions,"baseline":{"output":before},"candidate":{"output":after}}),
+        );
+        if !lines.peek().is_some_and(|l| l.text.starts_with("GIVEN ")) {
+            break;
+        }
     }
     let preserve = lines
         .next()
@@ -285,7 +351,5 @@ pub fn compile_change_spec(
             "unexpected clause after PRESERVE OTHERWISE",
         ));
     }
-    Ok(
-        json!({"request":request,"changes":[{"where":conditions,"baseline":{"output":{(field):before}},"candidate":{"output":{(field):after}}}]}),
-    )
+    Ok(json!({"request":request,"changes":changes}))
 }

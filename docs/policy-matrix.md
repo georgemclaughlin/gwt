@@ -5,7 +5,7 @@ See [comparison scope](policy-diff.md) for the meaning of a completed comparison
 
 ## Catalog
 
-6 of 32 request occurrences completed self-comparison across 31 catalog entries. This measures supported constructs. It does not test whether a proposed change is correct. Each diagnostic shows the first blocker.
+7 of 33 request occurrences completed self-comparison across 32 catalog entries. This measures supported constructs. It does not test whether a proposed change is correct. Each diagnostic shows the first blocker.
 
 | Source | Request | Result |
 | --- | --- | --- |
@@ -16,6 +16,7 @@ See [comparison scope](policy-diff.md) for the meaning of a completed comparison
 | [examples/native_branch_proofs/rules.gwt](../examples/native_branch_proofs/rules.gwt) | authorize collection | unsupported · baseline: unsupported input facts.proof.message (text) |
 | [examples/native_commerce/baseline.gwt](../examples/native_commerce/baseline.gwt) | assess return | 0 changed / 40 regions |
 | [examples/native_commerce/candidate.gwt](../examples/native_commerce/candidate.gwt) | assess return | 0 changed / 40 regions |
+| [examples/native_delivery/revised.gwt](../examples/native_delivery/revised.gwt) | quote delivery | 0 changed / 8 regions |
 | [examples/native_delivery/rules.gwt](../examples/native_delivery/rules.gwt) | quote delivery | 0 changed / 8 regions |
 | [examples/native_early_returns/rules.gwt](../examples/native_early_returns/rules.gwt) | assess exchange | unsupported · baseline: unsupported input facts.proof.reference (text) |
 | [examples/native_expected_failures/rules.gwt](../examples/native_expected_failures/rules.gwt) | reserve stock | unsupported · baseline: returning input-dependent values directly is unsupported |

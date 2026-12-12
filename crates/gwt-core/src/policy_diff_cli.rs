@@ -109,7 +109,22 @@ pub(super) fn run(args: &[String]) -> Result<(bool, String), Box<dyn Error>> {
         if let Some(spec) = &domain {
             observed["domain"] = spec.clone();
         }
-        passed = expected == observed;
+        passed = if options.contains_key("--change") {
+            // Compare whole rows without renumbering the author's blocks in reviews.
+            let rows = |doc: &Value| {
+                let mut rows: Vec<_> = doc["changes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(Value::to_string)
+                    .collect();
+                rows.sort_unstable();
+                rows
+            };
+            expected["request"] == observed["request"] && rows(&expected) == rows(&observed)
+        } else {
+            expected == observed
+        };
         report["matchesExpectation"] = json!(passed);
         if text || options.contains_key("--html") {
             review = Some(expectations::Review::new(expected, &observed));

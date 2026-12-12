@@ -35,6 +35,10 @@
       "command": "validate"
     },
     {
+      "path": "examples/native_delivery/revised.gwt",
+      "command": "validate"
+    },
+    {
       "path": "examples/native_delivery/rules.gwt",
       "command": "validate"
     },

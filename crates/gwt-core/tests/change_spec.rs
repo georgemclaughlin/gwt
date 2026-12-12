@@ -131,3 +131,101 @@ fn cli_preserves_the_json_gate_and_finds_both_deadline_errors() {
     assert!(!dir.join("invalid.html").exists());
     fs::remove_dir_all(dir).unwrap();
 }
+
+const DELIVERY: &str = include_str!("../../../examples/native_delivery/rules.gwt");
+const REVISED: &str = include_str!("../../../examples/native_delivery/revised.gwt");
+const REPRICE: &str = include_str!("../../../examples/native_delivery/reprice.change");
+
+#[test]
+fn complete_record_transitions_require_disjoint_regions() {
+    let baseline = compile_program(DELIVERY, "rules.gwt").unwrap();
+    let compile = |s: &str| compile_change_spec(&baseline, "quote delivery", s, "fees.change");
+    let doc = compile(REPRICE).unwrap();
+    assert_eq!(
+        doc["changes"][0],
+        json!({
+            "where":[{"field":"parcel.member","equals":false},
+                {"field":"parcel.weight_grams","min":"1001","max":"1500"}],
+            "baseline":{"output":{"quote":{"status":"standard","fee":9}}},
+            "candidate":{"output":{"quote":{"status":"standard","fee":5}}}
+        })
+    );
+    assert_eq!(doc["changes"][1]["candidate"]["output"]["quote"]["fee"], 8);
+    for (old, new) in [
+        ("> 1500", ">= 1500"),
+        ("> 1500", ">= 1001"),
+        ("AND quote.status stays \"standard\"", ""),
+        ("quote.status", "quote.typo"),
+        ("quote.status", "quote.fee"),
+        ("stays \"standard\"", "stays \"express\""),
+        ("from 9 to 5", "from 9 to true"),
+        ("changes from 9 to 5", "stays 9"),
+        ("AND parcel.weight_grams > 1500", ""),
+        ("AND parcel.weight_grams <= 1500", ""),
+    ] {
+        let err = compile(&REPRICE.replace(old, new)).unwrap_err();
+        assert_eq!(err.code, "change_spec", "{err:?}");
+    }
+    let other = REPRICE
+        .replacen("is false", "is true", 1)
+        .replace("> 1500", ">= 1500");
+    assert!(compile(&other).is_ok());
+}
+
+#[test]
+fn delivery_gate_checks_both_fees_and_preserved_status_in_either_order() {
+    let dir = std::env::temp_dir().join(format!("gwt-fees-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("rules.gwt"), DELIVERY).unwrap();
+    let parts: Vec<_> = REPRICE.split("\n\n").collect();
+    let reversed = [parts[0], parts[2], parts[1], parts[3]].join("\n\n");
+    fs::write(dir.join("fees.change"), reversed).unwrap();
+    for (candidate, ok) in [
+        (REVISED.to_owned(), true),
+        (REVISED.replace("fee to 8", "fee to 9"), false),
+        (REVISED.replace("<= 1500", "<= 1501"), false),
+        (
+            REVISED.replace("status to \"standard\"", "status to \"manual\""),
+            false,
+        ),
+        (REVISED.replace("fee to 0", "fee to 1"), false),
+    ] {
+        fs::write(dir.join("candidate.gwt"), candidate).unwrap();
+        let result = Command::new(env!("CARGO_BIN_EXE_gwt"))
+            .current_dir(&dir)
+            .args([
+                "policy-diff",
+                "rules.gwt",
+                "candidate.gwt",
+                "--request",
+                "quote delivery",
+                "--change",
+                "fees.change",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(result.status.success(), ok);
+        let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(report["matchesExpectation"], ok, "{report}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn nested_and_sibling_outputs_are_reconstructed_by_path() {
+    let source = DELIVERY
+        .replace("REQUEST quote delivery", "RECORD Envelope\n  price: Quote\n\nREQUEST quote delivery")
+        .replace("  WHEN quote delivery for parcel into quote", "  GIVEN result is Envelope\n    price: quote\n  WHEN quote delivery for parcel into quote")
+        .replace("  OUTPUT quote is Quote", "  OUTPUT quote is Quote\n  OUTPUT result is Envelope");
+    let program = compile_program(&source, "nested.gwt").unwrap();
+    let spec = REPRICE.replace("AND quote.status stays \"standard\"",
+        "AND quote.status stays \"standard\"\nAND result.price.status stays \"standard\"\nAND result.price.fee changes from 9 to 5");
+    let doc = compile_change_spec(&program, "quote delivery", &spec, "nested.change").unwrap();
+    assert_eq!(
+        doc["changes"][1]["candidate"]["output"],
+        json!({
+            "quote":{"status":"standard","fee":8},
+            "result":{"price":{"status":"standard","fee":5}}
+        })
+    );
+}

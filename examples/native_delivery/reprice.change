@@ -1,0 +1,16 @@
+CHANGE revise nonmember delivery fees
+REQUEST quote delivery
+
+GIVEN parcel.member is false
+AND parcel.weight_grams > 1000
+AND parcel.weight_grams <= 1500
+THEN quote.fee changes from 9 to 5
+AND quote.status stays "standard"
+
+GIVEN parcel.member is false
+AND parcel.weight_grams > 1500
+AND parcel.weight_grams <= 5000
+THEN quote.fee changes from 9 to 8
+AND quote.status stays "standard"
+
+PRESERVE OTHERWISE
