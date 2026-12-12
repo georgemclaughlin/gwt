@@ -1,6 +1,6 @@
 use gwt_core::{ProgramLimits, compare_bounded_policies, compare_policies, compile_program};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, fs};
+use std::{collections::BTreeSet, fs, process::Command};
 
 const PRICING: &str = include_str!("../../../examples/native_return_values/rules.gwt");
 const VOLUME: &str = include_str!("../../../examples/native_return_values/volume.gwt");
@@ -195,4 +195,117 @@ fn malformed_or_excessive_domains_and_execution_errors_never_return_partial_coun
             .code,
         "policy_diff_inconclusive"
     );
+}
+
+#[test]
+fn cli_binds_expectations_to_domain_and_labels_offline_report() {
+    let dir = std::env::temp_dir().join(format!("gwt-bounded-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let path = dir.join("domain.json");
+    let expected = dir.join("expected.json");
+    let html = dir.join("bounded.html");
+    let spec = domain("rounding");
+    fs::write(&path, spec.to_string()).unwrap();
+    fs::write(
+        &expected,
+        json!({"request":"quote unit price","domain":spec,"changes":[]}).to_string(),
+    )
+    .unwrap();
+    let run = |extra: &[&str]| {
+        let src = "../../examples/native_rounded_division/rules.gwt";
+        Command::new(env!("CARGO_BIN_EXE_gwt"))
+            .args([
+                "policy-diff",
+                src,
+                src,
+                "--request",
+                "quote unit price",
+                "--domain",
+            ])
+            .arg(&path)
+            .arg("--expect")
+            .arg(&expected)
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let output = run(&["--html", html.to_str().unwrap(), "--text"]);
+    assert!(output.status.success());
+    assert!(
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("0 of 21 bounded inputs changed")
+    );
+    let page = fs::read_to_string(&html).unwrap();
+    assert!(page.contains("Bounded inputs only"));
+    assert!(!page.contains("All normalized inputs"));
+    let mut smaller = spec.clone();
+    smaller["fields"]["units"]["values"] = json!([2]);
+    fs::write(&path, smaller.to_string()).unwrap();
+    let output = run(&[]);
+    assert!(!output.status.success());
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["matchesExpectation"], false);
+    assert_eq!(report["regionsCompared"], 7);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn grouped_summaries_keep_every_change_and_its_original_witness_number() {
+    let dir = std::env::temp_dir().join(format!("gwt-groups-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let render = |a: &str, b: &str, request: &str, name: &str| {
+        let html = dir.join(format!("{name}.html"));
+        let out = Command::new(env!("CARGO_BIN_EXE_gwt"))
+            .args(["policy-diff", a, b, "--request", request, "--domain"])
+            .arg(format!("../../examples/policy_domains/{name}.json"))
+            .arg("--html")
+            .arg(&html)
+            .arg("--text")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        (
+            String::from_utf8(out.stdout).unwrap(),
+            fs::read_to_string(html).unwrap(),
+        )
+    };
+    let (text, page) = render(
+        "../../examples/native_return_values/rules.gwt",
+        "../../examples/native_return_values/volume.gwt",
+        "quote order",
+        "pricing",
+    );
+    assert!(text.contains("12 inputs · quote.total decreased by 2 to 3.0075"));
+    assert!(page.contains("order.member = true"));
+    assert!(page.contains("order.quantity in {2, 3}"));
+    assert_eq!(page.matches("class=policy-group>").count(), 1);
+    assert_eq!(page.matches("class=policy-change ").count(), 12);
+    let (text, page) = render(
+        "../../evaluations/human_review/fixtures/expenses/baseline.gwt",
+        "../../evaluations/human_review/fixtures/expenses/faulty.gwt",
+        "assess",
+        "expenses",
+    );
+    assert!(text.contains("18 inputs · decision.total increased by 99 to 200"));
+    assert!(text.contains("6 inputs · decision.status \"approved\" → \"review\""));
+    assert!(text.contains("4 inputs · decision.total increased by 99 to 100 · decision.status"));
+    assert_eq!(page.matches("class=policy-group>").count(), 3);
+    assert_eq!(
+        page.matches("facts.lines has an item with reimbursable = false")
+            .count(),
+        3
+    );
+    assert_eq!(
+        page.matches("facts.lines has an item with amount = 101")
+            .count(),
+        2
+    );
+    assert_eq!(page.matches("class=policy-change ").count(), 28);
+    for n in 1..=28 {
+        assert_eq!(page.matches(&format!("id=change-{n}>")).count(), 1);
+        assert_eq!(page.matches(&format!("<pre>{n}:1  ")).count(), 1);
+    }
+    assert!(page.contains("baseline.gwt:26  FOR line in facts.lines"));
+    fs::remove_dir_all(dir).unwrap();
 }

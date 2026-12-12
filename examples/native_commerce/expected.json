@@ -1,0 +1,15 @@
+{
+  "request": "assess return",
+  "changes": [
+    {
+      "where": [
+        {"field": "facts.days", "min": "31", "max": "45"},
+        {"field": "facts.defective", "equals": true},
+        {"field": "facts.proof.kind", "equals": "receipt"},
+        {"field": "facts.proof.verified", "equals": true}
+      ],
+      "baseline": {"output": {"decision": "deny"}},
+      "candidate": {"output": {"decision": "refund"}}
+    }
+  ]
+}

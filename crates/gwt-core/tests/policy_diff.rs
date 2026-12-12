@@ -427,3 +427,140 @@ fn exact_decimal_thresholds_distinguish_neighbors_and_replay() {
         }
     }
 }
+
+#[test]
+fn commerce_review_checks_intent_and_generates_replayable_scenario() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("gwt-commerce-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let sources = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/native_commerce")
+        .canonicalize()
+        .unwrap();
+    let file = |name: &str| sources.join(name).to_str().unwrap().to_owned();
+    let invoke = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_gwt"))
+            .current_dir(&dir)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let run = |args: &[&str]| {
+        let result = invoke(args);
+        assert!(result.status.success(), "{:?}", result);
+        result.stdout
+    };
+    let baseline = file("baseline.gwt");
+    let candidate = file("candidate.gwt");
+    let expected = file("expected.json");
+    for name in ["day45", "gift"] {
+        fs::write(
+            dir.join(format!("{name}.case")),
+            run(&[
+                "capture",
+                &baseline,
+                "--request",
+                "assess return",
+                "--input",
+                &file(&format!("{name}.json")),
+            ]),
+        )
+        .unwrap();
+    }
+    fs::write(
+        dir.join("cases.json"),
+        run(&["corpus", "day45.case", "gift.case"]),
+    )
+    .unwrap();
+    let compare = |a: &str, b: &str, extra: &[&str]| {
+        let mut args = vec![
+            "policy-diff",
+            a,
+            b,
+            "--request",
+            "assess return",
+            "--expect",
+            &expected,
+        ];
+        args.extend_from_slice(extra);
+        invoke(&args)
+    };
+    let html = ["--corpus", "cases.json", "--html", "review.html"];
+    let result = compare(
+        &baseline,
+        &candidate,
+        &[&html[..], &["--witness", "1:2", "--scenario", "generated"]].concat(),
+    );
+    assert!(result.status.success(), "{result:?}");
+    let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["matchesExpectation"], true);
+    let page = fs::read_to_string(dir.join("review.html")).unwrap();
+    assert!(page.contains("1 of 50 regions changed"));
+    assert!(page.contains("2 / 2"));
+    assert!(page.contains("31 &lt;= facts.days &lt;= 45"));
+    assert!(page.contains("data-download-decisions"));
+    assert!(page.contains("Matched · 1"));
+    assert!(page.contains("Missing · 0"));
+    assert!(page.contains("Unexpected · 0"));
+    assert!(page.contains("href=\"#evidence-1\""));
+    assert!(page.contains("id=evidence-1>"));
+    run(&["validate", "generated/captured_scenario_1.gwt"]);
+    assert!(!compare(&baseline, &candidate, &html).status.success());
+    assert_eq!(fs::read_to_string(dir.join("review.html")).unwrap(), page);
+    assert!(
+        !compare(
+            &candidate,
+            &candidate,
+            &["--corpus", "cases.json", "--html", "wrong.html"]
+        )
+        .status
+        .success()
+    );
+    assert!(!dir.join("wrong.html").exists());
+    assert!(
+        !compare(
+            &baseline,
+            &candidate,
+            &["--witness", "1:3", "--scenario", "bad"]
+        )
+        .status
+        .success()
+    );
+    assert!(!dir.join("bad").exists());
+    let short = fs::read_to_string(&candidate)
+        .unwrap()
+        .replace("<= 45", "<= 44");
+    fs::write(dir.join("short.gwt"), short).unwrap();
+    let short = compare(
+        &baseline,
+        "short.gwt",
+        &["--html", "short.html", "--corpus", "cases.json", "--text"],
+    );
+    assert!(!short.status.success());
+    let text = String::from_utf8(short.stdout).unwrap();
+    assert!(text.contains("Missing · 1\n  facts.days = 45"));
+    assert!(text.contains("Matched · 1\n  31 <= facts.days <= 44"));
+    let short = fs::read_to_string(dir.join("short.html")).unwrap();
+    assert!(short.contains("facts.days = 45 and facts.defective = true"));
+    assert!(short.contains("data-result=Missing open"));
+    assert!(short.contains("data-download-decisions"));
+    let missing = compare(&baseline, &baseline, &["--html", "missing.html"]);
+    assert!(!missing.status.success());
+    let missing = fs::read_to_string(dir.join("missing.html")).unwrap();
+    assert!(missing.contains("Missing · 1"));
+    assert!(!missing.contains("Inspect evidence"));
+    let faulty = fs::read_to_string(&candidate)
+        .unwrap()
+        .replace("<= 45", "<= 44")
+        .replace("RETURN \"refund\"", "RETURN \"<script>fault</script>\"");
+    fs::write(dir.join("faulty.gwt"), faulty).unwrap();
+    let mismatch = compare(&baseline, "faulty.gwt", &["--html", "faulty.html"]);
+    assert!(!mismatch.status.success());
+    let diff: Value = serde_json::from_slice(&mismatch.stdout).unwrap();
+    assert_eq!(diff["matchesExpectation"], false);
+    let page = fs::read_to_string(dir.join("faulty.html")).unwrap();
+    assert!(!page.contains("<script>fault"));
+    assert!(page.contains("&lt;script&gt;fault"));
+    assert!(page.contains("EXPECTATION MISMATCH"));
+    fs::remove_dir_all(dir).unwrap();
+}

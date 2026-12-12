@@ -1,0 +1,34 @@
+.policy-summary { margin-bottom: 2rem; overflow-wrap: anywhere }
+.policy-summary .scope { color: var(--muted); max-width: 84ch }
+.policy-summary .policy-group { margin: 14px 0; background: white; border: 1px solid var(--line); border-radius: 10px }
+.policy-group > summary { padding: 18px 20px; border-radius: 10px }
+.policy-group > summary:hover, .policy-change > summary:hover { background: #edf4f0 }
+.policy-group > summary strong { font-size: 1.12rem }
+.policy-group .group-count { display:inline-block; background:#e7f2ec; color:var(--accent); font-size:.87rem; font-weight:650; padding:3px 10px; margin-right:12px; border-radius:6px }
+.policy-group .facts { display:flex; flex-wrap:wrap; margin:12px 0 0; gap:6px }
+.policy-group .facts span { font-size:.9rem; padding:4px 9px; border-radius:4px; color:#354e59; background:#eff2f4; max-width:100% }
+.policy-summary .policy-change { border-top:1px solid var(--line); padding:0 20px }
+.policy-change > summary { padding:12px 0; font-size:.93rem }
+.policy-change[open] > summary { color:var(--accent); font-weight:600 }
+.policy-change .runs { margin:8px 0 12px }
+.policy-change h3 { margin:0; text-transform:capitalize }
+.policy-summary .meta { padding:12px 0; color:var(--muted) }
+.policy-summary .meta summary { font-weight:600 }
+@media(max-width:600px) {
+  .policy-group > summary { padding:14px }
+  .policy-summary .policy-change { padding:0 14px }
+}
+@media print { .policy-summary details > * { display:block } }
+.intent { margin: 24px 0; padding:18px; border:1px solid var(--line); border-radius:10px; background:white }
+.intent h3 { margin:0 }
+.intent-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start }
+.intent-category { background:#f3f5f2; border-top:3px solid #728787; border-radius:4px }
+.intent-category[data-result=Matched] { border-color:var(--accent) }
+.intent-category[open][data-result=Unexpected] { border-color:#af481d }
+.intent-category[open][data-result=Missing] { border-color:#946017 }
+.intent-category summary { font-weight:650; padding:12px }
+.intent-category p,.intent-row { margin:0; padding:12px; border-top:1px solid var(--line); font-size:.92rem }
+.intent-row a { display:block; color:var(--accent); margin-top:6px }
+.intent-badge { display:inline-block; border:1px solid var(--line); font-size:.8rem; border-radius:5px; padding:2px 7px; margin-right:6px }
+.policy-change:has(:target) { background:#f3f8f4; outline:2px solid var(--accent); scroll-margin:24px }
+@media(max-width:820px) { .intent-list { grid-template-columns:1fr } }
