@@ -105,7 +105,10 @@ gwt-core = { path = '''+json.dumps(str(artifact))+''' }
 serde_json = { version = "=1.0.154", features = ["arbitrary_precision"] }
 ''')
 shutil.copyfile(ROOT/'evaluations/native_packaging/host.rs',consumer/'src/main.rs')
-run(cargo+['generate-lockfile','--manifest-path',str(consumer/'Cargo.toml'),'--offline'])
+# Start from the packaged versions even when the offline cache also holds
+# newer releases. Let Cargo add the consumer root, then verify both graphs locked.
+shutil.copyfile(artifact/'Cargo.lock',consumer/'Cargo.lock')
+run(cargo+['metadata','--manifest-path',str(consumer/'Cargo.toml'),'--format-version','1','--offline','--filter-platform',build_target])
 def graph(manifest_path):
     metadata=json.loads(run(cargo+['metadata','--manifest-path',str(manifest_path),'--format-version','1','--locked','--offline','--filter-platform',build_target]))
     packages={p['id']:p for p in metadata['packages']}
