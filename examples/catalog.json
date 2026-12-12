@@ -27,6 +27,14 @@
       "command": "validate"
     },
     {
+      "path": "examples/native_commerce/baseline.gwt",
+      "command": "validate"
+    },
+    {
+      "path": "examples/native_commerce/candidate.gwt",
+      "command": "validate"
+    },
+    {
       "path": "examples/native_delivery/rules.gwt",
       "command": "validate"
     },
@@ -84,6 +92,10 @@
     },
     {
       "path": "examples/native_return_values/rules.gwt",
+      "command": "validate"
+    },
+    {
+      "path": "examples/native_return_values/volume.gwt",
       "command": "validate"
     },
     {

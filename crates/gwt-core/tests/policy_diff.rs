@@ -312,3 +312,118 @@ fn different_input_contracts_return_a_diagnostic() {
     assert_eq!(d.code, "policy_diff_unsupported");
     assert!(d.message.contains("input contracts differ"));
 }
+
+#[test]
+fn finite_dispatch_keeps_numeric_types_and_changes_only_retry_delays() {
+    let src = include_str!("../../../examples/native_finite_codes/rules.gwt");
+    let a = program(src);
+    let b = program(&src.replace("10 * receipt", "20 * receipt"));
+    let report = compare_policies(&a, &b, "review receipt").unwrap();
+    assert_eq!(report["regionsCompared"], 9);
+    assert_eq!(report["changedRegions"], 3);
+    for change in report["changes"].as_array().unwrap() {
+        let input = &change["witnesses"][0];
+        let receipt = &input["receipt"];
+        assert_eq!(receipt["code"], 20);
+        assert_eq!(receipt["confirmed"], true);
+        let delay = match receipt["retry_factor"].as_str().unwrap() {
+            "0.5" => "10",
+            "1" => "20",
+            "2" => "40",
+            other => panic!("{other}"),
+        };
+        assert_eq!(
+            change["candidate"]["output"]["decision"]["delay_minutes"],
+            delay
+        );
+        assert_eq!(
+            b.run_request("review receipt", input, ProgramLimits::default())
+                .result
+                .unwrap(),
+            change["candidate"]["output"]
+        );
+    }
+    let revised=program(&src.replace("10 | 20 | 30","10 | 20 | 30 | 40").replace("    WHEN the value is 30","    WHEN the value is 40\n      set decision.action to \"manual\"\n    WHEN the value is 30"));
+    assert!(compare_policies(&a, &revised, "review receipt").is_err());
+}
+
+#[test]
+fn optional_variant_payloads_and_early_returns_are_disjoint() {
+    let src = include_str!("../../../examples/native_commerce/baseline.gwt");
+    let a = program(src);
+    let b = program(include_str!(
+        "../../../examples/native_commerce/candidate.gwt"
+    ));
+    let report = compare_policies(&a, &b, "assess return").unwrap();
+    assert_eq!(report["regionsCompared"], 50);
+    assert_eq!(report["changedRegions"], 1);
+    let change = &report["changes"][0];
+    assert_eq!(change["witnesses"][0]["facts"]["days"], 31);
+    assert_eq!(change["witnesses"][1]["facts"]["days"], 45);
+    for days in [-1, 0, 14, 15, 30, 31, 42, 45, 46] {
+        for defective in [false, true] {
+            for proof in [
+                Value::Null,
+                json!({"kind":"receipt","verified":true}),
+                json!({"kind":"receipt","verified":false}),
+                json!({"kind":"gift","registered":true}),
+                json!({"kind":"gift","registered":false}),
+            ] {
+                let input = json!({"facts":{"days":days,"defective":defective,"proof":proof}});
+                let run = |p: &CompiledProgram| {
+                    p.run_request("assess return", &input, ProgramLimits::default())
+                        .result
+                };
+                assert_eq!(
+                    run(&a) != run(&b),
+                    defective && proof["verified"] == true && (31..=45).contains(&days)
+                );
+            }
+        }
+    }
+    let missing = program(&src.replacen("RETURN \"review\"", "RETURN \"missing\"", 1));
+    let diff = compare_policies(&a, &missing, "assess return").unwrap();
+    assert!(
+        diff["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["witnesses"][0]["facts"]["proof"] == Value::Null)
+    );
+    assert_eq!(diff["changedRegions"], 6);
+}
+
+#[test]
+fn exact_decimal_thresholds_distinguish_neighbors_and_replay() {
+    for op in ["<", "<=", "==", "!=", ">=", ">"] {
+        let source = |fee| {
+            predicate_policy(&format!("-0.1 {op} x"), fee).replace("x is integer", "x is decimal")
+        };
+        let a = program(&source(1));
+        let b = program(&source(2));
+        let report = compare_policies(&a, &b, REQUEST).unwrap();
+        assert_eq!(report["regionsCompared"], 3);
+        for change in report["changes"].as_array().unwrap() {
+            for input in change["witnesses"].as_array().unwrap() {
+                assert_eq!(native(&a, input), change["baseline"]);
+                assert_eq!(native(&b, input), change["candidate"]);
+            }
+        }
+        for (x, position) in [
+            ("-0.10000000000000000001", 0),
+            ("-0.1", 1),
+            ("-0.09999999999999999999", 2),
+        ] {
+            let input = json!({"x":x,"y":0});
+            let changed = report["changes"].as_array().unwrap().iter().any(|c| {
+                let cond = &c["where"][0];
+                match position {
+                    0 => cond["decimalBelow"] == "-0.1",
+                    1 => cond["equals"] == "-0.1",
+                    _ => cond["decimalAbove"] == "-0.1",
+                }
+            });
+            assert_eq!(changed, native(&a, &input) != native(&b, &input));
+        }
+    }
+}

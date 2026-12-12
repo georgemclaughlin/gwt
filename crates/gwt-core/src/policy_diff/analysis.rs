@@ -15,8 +15,32 @@ type Aliases = BTreeMap<usize, Vec<String>>;
 pub(super) fn inputs(request: &Request) -> Result<Axes> {
     fn fields(axes: &mut Axes, path: Vec<String>, ty: &Type, span: &Span) -> Result<()> {
         let axis = match ty {
+            Type::Decimal => Axis::Decimal(Default::default()),
             Type::Integer => Axis::Integer(Default::default()),
-            Type::Boolean => Axis::Boolean,
+            Type::Boolean
+            | Type::BooleanUnion(_)
+            | Type::TextUnion(_)
+            | Type::IntegerUnion(_)
+            | Type::DecimalUnion(_) => Axis::Finite,
+            Type::Optional(inner) => return fields(axes, path, inner, span),
+            Type::OneOf(variants) => {
+                let mut kind = path.clone();
+                kind.push("kind".into());
+                fields(
+                    axes,
+                    kind,
+                    &Type::TextUnion(variants.keys().cloned().collect()),
+                    span,
+                )?;
+                for payload in variants.values() {
+                    for (name, field) in payload {
+                        let mut child = path.clone();
+                        child.push(name.clone());
+                        fields(axes, child, field, span)?;
+                    }
+                }
+                return Ok(());
+            }
             Type::Record(fields_) if !fields_.is_empty() => {
                 for (name, field) in fields_ {
                     let mut child = path.clone();
@@ -28,10 +52,20 @@ pub(super) fn inputs(request: &Request) -> Result<Axes> {
             _ => {
                 return Err(unsupported(
                     span,
-                    "inputs must be integers, booleans, or records of those types",
+                    &format!(
+                        "unsupported input {} ({})",
+                        path.join("."),
+                        crate::type_label::contract_label(ty)
+                    ),
                 ));
             }
         };
+        if axes.get(&path).is_some_and(|existing| *existing != axis) {
+            return Err(unsupported(
+                span,
+                "variant fields require compatible comparison domains",
+            ));
+        }
         axes.insert(path, axis);
         if axes.len() > 32 {
             return Err(unsupported(span, "comparison exceeds 32 input fields"));
@@ -41,6 +75,14 @@ pub(super) fn inputs(request: &Request) -> Result<Axes> {
     let mut axes = Axes::new();
     for (param, _) in &request.inputs {
         fields(&mut axes, vec![param.name.clone()], &param.ty, &param.span)?;
+    }
+    for path in axes.keys() {
+        if (1..path.len()).any(|n| axes.contains_key(&path[..n])) {
+            return Err(unsupported(
+                &request.span,
+                "variant fields cannot mix scalar and record domains",
+            ));
+        }
     }
     Ok(axes)
 }
@@ -90,7 +132,7 @@ struct Scan<'a> {
 }
 
 impl Scan<'_> {
-    fn predicate(&mut self, bound: &BoundExpression, aliases: &Aliases) -> Result<()> {
+    fn constant_in_region(&mut self, bound: &BoundExpression, aliases: &Aliases) -> Result<()> {
         self.expr(&bound.expression, &bound.slots, aliases)
     }
 
@@ -101,9 +143,19 @@ impl Scan<'_> {
         };
         match &expr.kind {
             _ if fixed(expr) => Ok(()),
-            Kind::Path { .. } if path(expr).is_none() || expr.ty == Type::Boolean => Ok(()),
+            Kind::Path { .. }
+                if path(expr).is_none_or(|p| matches!(self.axes.get(&p), Some(Axis::Finite))) =>
+            {
+                Ok(())
+            }
+            Kind::Presence(inner, _) if matches!(inner.kind, Kind::Path { .. }) => Ok(()),
+            Kind::Unary(Op::Negate, inner) => self.expr(inner, slots, aliases),
             Kind::Unary(Op::Not, inner) => self.expr(inner, slots, aliases),
-            Kind::Binary(Op::And | Op::Or, l, r) => {
+            Kind::Binary(
+                Op::And | Op::Or | Op::Add | Op::Subtract | Op::Multiply | Op::Divide,
+                l,
+                r,
+            ) => {
                 self.expr(l, slots, aliases)?;
                 self.expr(r, slots, aliases)
             }
@@ -114,6 +166,20 @@ impl Scan<'_> {
             ) => {
                 for (field, constant, reversed) in [(l, r, false), (r, l, true)] {
                     let Some(p) = path(field) else { continue };
+                    if let Some(Axis::Decimal(cuts)) = self.axes.get_mut(&p) {
+                        if let Some(n) =
+                            crate::expression::scalar_literal(constant).and_then(|v| v.rational())
+                        {
+                            cuts.insert(n);
+                            if cuts.len() > super::MAX_REGIONS {
+                                return Err(unsupported(
+                                    &expr.span,
+                                    "partition exceeds 1024 regions",
+                                ));
+                            }
+                            return Ok(());
+                        }
+                    }
                     let Some(Axis::Integer(starts)) = self.axes.get_mut(&p) else {
                         continue;
                     };
@@ -134,7 +200,7 @@ impl Scan<'_> {
             }
             _ => Err(unsupported(
                 &expr.span,
-                "expected a Boolean flag, fixed value, or input integer compared with a literal threshold",
+                "expected a region-constant value or numeric input compared with a literal threshold",
             )),
         }
     }
@@ -148,18 +214,65 @@ impl Scan<'_> {
                 .ok_or_else(|| unsupported(span, "expanded policy exceeds 4096 statements"))?;
             match &statement.kind {
                 StatementKind::Pass => {}
-                StatementKind::Assert(test, _) => self.predicate(test, aliases)?,
+                StatementKind::Assert(test, _) => self.constant_in_region(test, aliases)?,
                 StatementKind::Initialize { slot, value, .. }
                     if !aliases.contains_key(slot) && fixed_initializer(value) => {}
                 StatementKind::InitializeField { place, value }
                     if !aliases.contains_key(&place.slot) && fixed_initializer(value) => {}
                 StatementKind::Set { place, value }
-                    if !aliases.contains_key(&place.slot) && fixed(&value.expression) => {}
+                | StatementKind::Change { place, value, .. }
+                    if !aliases.contains_key(&place.slot) =>
+                {
+                    self.constant_in_region(value, aliases)?
+                }
+                StatementKind::Return { value, .. } => self.constant_in_region(value, aliases)?,
+                StatementKind::Depending {
+                    arms, otherwise, ..
+                } => {
+                    for (_, _, body) in arms {
+                        self.body(body, aliases)?;
+                    }
+                    if let Some((_, body)) = otherwise {
+                        self.body(body, aliases)?;
+                    }
+                }
+                StatementKind::ValueDepending {
+                    subject,
+                    arms,
+                    otherwise,
+                } => {
+                    let path = match &subject.expression.kind {
+                        Kind::Path { slot, fields, .. } => {
+                            input_path(aliases, subject.slots[*slot], fields)
+                        }
+                        _ => None,
+                    };
+                    if let Some(Axis::Integer(cuts)) = path.and_then(|p| self.axes.get_mut(&p)) {
+                        for (value, _, _) in arms {
+                            let Value::Integer(n) = value else {
+                                return Err(unsupported(span, "expected integer dispatch values"));
+                            };
+                            cuts.insert(n.clone());
+                            cuts.insert(n + 1);
+                            if cuts.len() > super::MAX_REGIONS + 1 {
+                                return Err(unsupported(span, "partition exceeds 1024 regions"));
+                            }
+                        }
+                    } else {
+                        self.constant_in_region(subject, aliases)?;
+                    }
+                    for (_, _, body) in arms {
+                        self.body(body, aliases)?;
+                    }
+                    if let Some((_, body)) = otherwise {
+                        self.body(body, aliases)?;
+                    }
+                }
                 StatementKind::Branch {
                     arms, otherwise, ..
                 } => {
                     for arm in arms {
-                        self.predicate(&arm.condition, aliases)?;
+                        self.constant_in_region(&arm.condition, aliases)?;
                         self.body(&arm.body, aliases)?;
                     }
                     self.body(otherwise, aliases)?;
@@ -167,7 +280,7 @@ impl Scan<'_> {
                 StatementKind::Call {
                     behavior,
                     arguments,
-                    destination: None,
+                    destination: _,
                 } => {
                     if self.calls.contains(behavior) || self.calls.len() >= 64 {
                         return Err(unsupported(

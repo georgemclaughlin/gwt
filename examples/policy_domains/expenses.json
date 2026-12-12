@@ -1,0 +1,18 @@
+{
+  "fields": {
+    "facts": {
+      "fields": {
+        "limit": {"values": [100]},
+        "lines": {
+          "maxLength": 2,
+          "items": {
+            "fields": {
+              "amount": {"values": [99, 100, 101]},
+              "reimbursable": {"values": [false, true]}
+            }
+          }
+        }
+      }
+    }
+  }
+}

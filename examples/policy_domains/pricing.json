@@ -1,0 +1,11 @@
+{
+  "fields": {
+    "order": {
+      "fields": {
+        "unit_price": {"range": {"from": "19.95", "through": "20.05", "step": "0.01"}},
+        "quantity": {"range": {"from": 0, "through": 3, "step": 1}},
+        "member": {"values": [false, true]}
+      }
+    }
+  }
+}

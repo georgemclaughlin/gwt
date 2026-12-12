@@ -80,7 +80,7 @@ def prepare(artifacts, run, tag, output):
                     'source package is not the clean workflow revision')
             require(build['dependencyGraphSha256'] == sha(graph), 'dependency graph mismatch')
             require(q['engine'] == build['engine'] == product['engine']['engine'], 'qualified engine mismatch')
-            require(product['exampleEntriesValidated'] == 28 and product['downloadedCasesCompared'] == 9
+            require(product['exampleEntriesValidated'] == len(json.loads((ROOT / 'examples/catalog.json').read_text())['entries']) and product['downloadedCasesCompared'] == 9
                     and product['changedOutcomes'] == 2 and product['expectedFailures'] == 1,
                     'unexpected product qualification counts')
             for key in ('runtimeWithoutToolchainPath', 'installUpgradeUninstall',

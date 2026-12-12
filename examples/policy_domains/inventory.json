@@ -1,0 +1,10 @@
+{
+  "fields": {
+    "facts": {
+      "fields": {
+        "stock": {"range": {"from": 0, "through": 4, "step": 1}},
+        "requested": {"range": {"from": 1, "through": 5, "step": 1}}
+      }
+    }
+  }
+}

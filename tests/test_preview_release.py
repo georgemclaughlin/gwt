@@ -48,7 +48,7 @@ class PreviewReleaseTests(unittest.TestCase):
                  'packageSha256': sha(source), 'relocatedCaseReplays': 18,
                  **{key: True for key in ('independentFingerprintVerified', 'inspectionMatchesHostAndRelocatedCli',
                                          'versionMatchesHostAndRelocatedCli', 'packageAndHostDependencyGraphsMatch')}})
-            save('product.json', {'engine': identity, 'exampleEntriesValidated': 28, 'downloadedCasesCompared': 9,
+            save('product.json', {'engine': identity, 'exampleEntriesValidated': 31, 'downloadedCasesCompared': 9,
                  'changedOutcomes': 2, 'expectedFailures': 1,
                  **{key: True for key in ('runtimeWithoutToolchainPath', 'installUpgradeUninstall',
                                          'pythonCollisionRefused', 'siteArtifactsReproduced')}})

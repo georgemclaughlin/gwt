@@ -1,5 +1,7 @@
 //! Compare declared request outputs and domain rejections on constant-outcome regions.
 mod analysis;
+mod bounded;
+mod decimal;
 mod partition;
 
 use crate::ProgramLimits;
@@ -11,7 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(PartialEq, Eq)]
 enum Axis {
-    Boolean,
+    Finite,
+    Decimal(BTreeSet<num_rational::BigRational>),
     Integer(BTreeSet<BigInt>),
 }
 const MAX_REGIONS: usize = 1024;
@@ -44,15 +47,10 @@ fn revision<T>(side: &str, result: Result<T>) -> Result<T> {
 
 struct Observation {
     outcome: Json,
-    rules: Vec<Json>,
+    events: Vec<crate::Event>,
 }
 
-fn observe(
-    program: &CompiledProgram,
-    name: &str,
-    input: &Json,
-    trace: bool,
-) -> Result<Observation> {
+fn observe(program: &CompiledProgram, name: &str, input: &Json) -> Result<Observation> {
     let run = program.run_request(name, input, ProgramLimits::default());
     let outcome = match run.diagnostic {
         None => json!({"output":run.result}),
@@ -65,27 +63,61 @@ fn observe(
             ));
         }
     };
-    let rules = run
-        .events
-        .into_iter()
-        .filter(|e| {
-            trace
-                && matches!(
-                    e.operation.as_str(),
-                    "branch" | "else selected" | "set" | "assert"
-                )
-        })
-        .map(|e| {
-            let text = program.source_bundle().and_then(|bundle| {
-                bundle
-                    .modules
-                    .get(&e.span.file)?
-                    .get(e.span.start..e.span.end)
-            });
-            json!({"operation":e.operation,"span":e.span,"text":text,"value":e.value})
-        })
-        .collect();
-    Ok(Observation { outcome, rules })
+    Ok(Observation {
+        outcome,
+        events: run.events,
+    })
+}
+
+// Meter each rule as it is added. A loop can point to the same long source
+// excerpt many times even though the runtime evidence only stores spans.
+fn charge(value: &Json, remaining: &mut usize, comma: bool, span: &Span) -> Result<()> {
+    let excess = || unsupported(span, "change report exceeds eight MiB");
+    let bytes = crate::review::size(value, *remaining).map_err(|_| excess())?;
+    *remaining = remaining
+        .checked_sub(bytes + usize::from(comma))
+        .ok_or_else(excess)?;
+    Ok(())
+}
+
+fn rules(
+    program: &CompiledProgram,
+    events: Vec<crate::Event>,
+    remaining: &mut usize,
+) -> Result<Json> {
+    let mut rules = vec![];
+    for e in events.into_iter().filter(|e| {
+        matches!(
+            e.operation.as_str(),
+            "branch"
+                | "else selected"
+                | "set"
+                | "add"
+                | "subtract"
+                | "append"
+                | "rounded division"
+                | "collection item"
+                | "collection selection"
+                | "sum"
+                | "count"
+                | "initialize field"
+                | "assert"
+                | "return"
+                | "value branch"
+                | "kind branch"
+        )
+    }) {
+        let text = program.source_bundle().and_then(|bundle| {
+            bundle
+                .modules
+                .get(&e.span.file)?
+                .get(e.span.start..e.span.end)
+        });
+        let rule = json!({"operation":e.operation,"span":e.span,"text":text,"value":e.value});
+        charge(&rule, remaining, !rules.is_empty(), &e.span)?;
+        rules.push(rule);
+    }
+    Ok(Json::Array(rules))
 }
 
 /// Compare one request in two compiled revisions using their common normalized input domain.
@@ -94,21 +126,54 @@ pub fn compare_policies(
     candidate: &CompiledProgram,
     name: &str,
 ) -> Result<Json> {
+    compare(baseline, candidate, name, None)
+}
+
+/// Exhaustively compare only the normalized requests described by an explicit finite domain.
+pub fn compare_bounded_policies(
+    baseline: &CompiledProgram,
+    candidate: &CompiledProgram,
+    name: &str,
+    domain: &Json,
+) -> Result<Json> {
+    compare(baseline, candidate, name, Some(domain))
+}
+
+fn compare(
+    baseline: &CompiledProgram,
+    candidate: &CompiledProgram,
+    name: &str,
+    domain: Option<&Json>,
+) -> Result<Json> {
     let before = revision("baseline", request(baseline, name))?;
     let after = revision("candidate", request(candidate, name))?;
-    let mut axes = revision("baseline", analysis::inputs(before))?;
-    if axes != revision("candidate", analysis::inputs(after))? {
+    let contract = |r: &Request| {
+        r.inputs
+            .iter()
+            .map(|(p, _)| (p.name.clone(), p.ty.clone()))
+            .collect::<BTreeMap<_, _>>()
+    };
+    let inputs = contract(before);
+    if inputs != contract(after) {
         return Err(unsupported(&after.span, "request input contracts differ"));
     }
-    revision("baseline", analysis::analyze(baseline, before, &mut axes))?;
-    revision("candidate", analysis::analyze(candidate, after, &mut axes))?;
-    let partition = partition::Partition::new(axes, &before.span)?;
+    let (count, make_cell): (usize, Box<dyn Fn(usize) -> partition::Cell>) =
+        if let Some(spec) = domain {
+            let inputs = bounded::Domain::new(spec, &crate::Type::Record(inputs), &before.span)?;
+            (inputs.count, Box::new(move |i| inputs.cell(i)))
+        } else {
+            let mut axes = revision("baseline", analysis::inputs(before))?;
+            revision("baseline", analysis::analyze(baseline, before, &mut axes))?;
+            revision("candidate", analysis::analyze(candidate, after, &mut axes))?;
+            let partition = partition::Partition::new(&axes, &inputs, &before.span)?;
+            (partition.count, Box::new(move |i| partition.cell(i)))
+        };
     let mut changes = vec![];
-    let mut report_bytes = 0;
-    for i in 0..partition.count {
-        let cell = partition.cell(i);
-        let old = revision("baseline", observe(baseline, name, &cell.witness, true))?;
-        let new = revision("candidate", observe(candidate, name, &cell.witness, true))?;
+    let mut remaining = 8 * 1024 * 1024 - 2; // changes array brackets
+    for i in 0..count {
+        let cell = make_cell(i);
+        let old = revision("baseline", observe(baseline, name, &cell.witness))?;
+        let new = revision("candidate", observe(candidate, name, &cell.witness))?;
         let changed = old.outcome != new.outcome;
         let mut witnesses = vec![&cell.witness];
         // A large integer can cost more evidence bytes than a compact witness.
@@ -121,9 +186,8 @@ pub fn compare_policies(
             checks.push(&cell.edge);
         }
         for input in checks {
-            if old.outcome != revision("baseline", observe(baseline, name, input, false))?.outcome
-                || new.outcome
-                    != revision("candidate", observe(candidate, name, input, false))?.outcome
+            if old.outcome != revision("baseline", observe(baseline, name, input))?.outcome
+                || new.outcome != revision("candidate", observe(candidate, name, input))?.outcome
             {
                 return Err(Diagnostic::new(
                     "policy_diff_inconclusive",
@@ -136,18 +200,42 @@ pub fn compare_policies(
             if cell.edge != cell.witness {
                 witnesses.push(&cell.edge);
             }
-            let change = json!({"where":cell.conditions, "baseline":old.outcome, "candidate":new.outcome,
-                "witnesses":witnesses,"rules":{"baseline":old.rules,"candidate":new.rules}});
-            report_bytes += serde_json::to_vec(&change).expect("JSON change").len();
-            if report_bytes > 8 * 1024 * 1024 {
-                return Err(unsupported(&before.span, "change report exceeds eight MiB"));
-            }
+            let mut change = json!({"where":cell.conditions, "baseline":old.outcome, "candidate":new.outcome,
+                "witnesses":witnesses,"rules":{"baseline":[],"candidate":[]}});
+            charge(&change, &mut remaining, !changes.is_empty(), &before.span)?;
+            change["rules"]["baseline"] = rules(baseline, old.events, &mut remaining)?;
+            change["rules"]["candidate"] = rules(candidate, new.events, &mut remaining)?;
             changes.push(change);
         }
     }
-    Ok(
-        json!({"kind":"gwt.policy-diff","schemaVersion":1,"ok":true,"request":name,
+    let mut report = json!({"kind":"gwt.policy-diff","schemaVersion":1,"ok":true,"request":name,
         "baseline":baseline.identity(),"candidate":candidate.identity(),"integerDigits":crate::value::MAX_DIGITS,
-        "regionsCompared":partition.count,"changedRegions":changes.len(),"changes":changes}),
-    )
+        "regionsCompared":count,"changedRegions":changes.len(),"changes":changes});
+    if let Some(domain) = domain {
+        report["kind"] = json!("gwt.bounded-policy-diff");
+        report["domain"] = domain.clone();
+    }
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incremental_budget_counts_escaped_text_and_separators() {
+        let span = Span {
+            file: "policy.gwt".into(),
+            start: 0,
+            end: 1,
+            line: 1,
+            column: 1,
+        };
+        let item = json!({"text":"é\n\""});
+        let mut remaining = serde_json::to_vec(&json!([item, item])).unwrap().len() - 2;
+        charge(&item, &mut remaining, false, &span).unwrap();
+        charge(&item, &mut remaining, true, &span).unwrap();
+        assert_eq!(remaining, 0);
+        assert!(charge(&item, &mut remaining, true, &span).is_err());
+    }
 }

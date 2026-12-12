@@ -1,0 +1,20 @@
+{
+  "fields": {
+    "inventory": {
+      "fields": {
+        "items": {
+          "maxLength": 1,
+          "items": {"fields": {"sku": {"values": ["A"]}, "available": {"values": [0, 1, 2]}}}
+        }
+      }
+    },
+    "order": {
+      "fields": {
+        "lines": {
+          "maxLength": 2,
+          "items": {"fields": {"sku": {"values": ["A", "B"]}, "quantity": {"values": [1, 2]}}}
+        }
+      }
+    }
+  }
+}

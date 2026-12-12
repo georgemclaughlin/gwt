@@ -1,0 +1,19 @@
+{
+  "fields": {
+    "budget": {
+      "fields": {
+        "total": {"values": ["0", "0.01", "1.00"]},
+        "recipients": {
+          "maxLength": 2,
+          "items": {
+            "values": [
+              {"label": "A", "weight": 1, "eligible": true},
+              {"label": "B", "weight": 2, "eligible": true},
+              {"label": "C", "weight": 1, "eligible": false}
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+PROGRAM return policy
+
+RECORD Proof is one of
+  receipt:
+    verified: boolean
+  gift:
+    registered: boolean
+
+RECORD ReturnFacts
+  days: integer
+  defective: boolean
+  proof: optional<Proof>
+
+REQUEST assess return
+  GIVEN facts is ReturnFacts
+  WHEN LET decision be assess facts
+  OUTPUT decision is text
+
+WHEN assess <facts>
+  GIVEN facts is ReturnFacts
+  THEN returns text
+  REQUIRE facts.days >= 0
+  IF facts.proof is absent
+    RETURN "review"
+  IF facts.proof.kind == "gift"
+    IF facts.proof.registered and facts.days <= 14
+      RETURN "credit"
+    RETURN "review"
+  IF not facts.proof.verified
+    RETURN "review"
+  IF facts.defective and facts.days <= 45
+    RETURN "refund"
+  IF facts.days <= 14
+    RETURN "refund"
+  RETURN "deny"
+
+SCENARIO verified receipt deadlines
+GIVEN facts is ReturnFacts
+  days: <days>
+  defective: <defective>
+  proof:
+    kind: "receipt"
+    verified: true
+REQUEST assess return
+THEN decision == <result>
+
+EXAMPLES
+  | days | defective | result   |
+  | 14   | false     | "refund" |
+  | 15   | false     | "deny"   |
+  | 30   | true      | "refund" |
+  | 31   | true      | "refund" |
+  | 45   | true      | "refund" |
+  | 46   | true      | "deny"   |
+
+SCENARIO missing proof goes to review
+GIVEN facts is ReturnFacts
+  days: 10
+  defective: true
+REQUEST assess return
+THEN decision == "review"
+
+SCENARIO unverified receipts never qualify automatically
+GIVEN facts is ReturnFacts
+  days: 12
+  defective: true
+  proof:
+    kind: "receipt"
+    verified: false
+REQUEST assess return
+THEN decision == "review"
+
+SCENARIO gift credit takes precedence over defective goods
+GIVEN facts is ReturnFacts
+  days: 14
+  defective: true
+  proof:
+    kind: "gift"
+    registered: true
+REQUEST assess return
+THEN decision == "credit"
+
+SCENARIO future purchase dates are rejected even without proof
+GIVEN facts is ReturnFacts
+  days: -1
+  defective: true
+REQUEST assess return
+THEN fails with "assertion_failed"
