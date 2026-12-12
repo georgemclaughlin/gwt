@@ -4,7 +4,7 @@
   "engine": {
     "engine": {
       "profile": "gwt-native-case-engine-v1",
-      "sourceDigest": "sha256:9caed2312ea265f3383a075807ca7f82c90ee33a406404bcb93d834a1c676ea9"
+      "sourceDigest": "sha256:58d9dee87d7508652e8607f4ea7f347c2dc06534212999e2fbe164fc7c2beb9d"
     },
     "kind": "gwt.native-version",
     "languageProfile": "gwt-native-experimental",
@@ -37,7 +37,7 @@
     "unchanged": 0
   },
   "artifacts": {
-    "demo/delivery-review.html": "2f8cdf390c3002e3b2e14206a7dee0d84ab18f4a4a4cb537b20951fcac7069e1",
-    "downloads/delivery-example.zip": "f4d471f3de0669899b93bb7233b4e0f14b0168849c1b139764c2b31e2706c121"
+    "demo/delivery-review.html": "4c7dcebb9c45ce664d94d4eb1ec7843008621dbafea4bc5240ad73c27a5f7b31",
+    "downloads/delivery-example.zip": "f6f9cd42f5615ac363683b92050bb90def6a7fe8e157742adba6ca0e0d4abf8b"
   }
 }
