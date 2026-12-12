@@ -5,6 +5,8 @@ Stable publication and the historical pilot milestone remain pending. GWT retain
 and MIT license. One Rust engine owns the `gwt` executable. Package version,
 language version, and artifact schema versions are separate decisions.
 
+See the [Preview 2 evaluation candidate](preview-2.md) for local review steps.
+
 ## Product qualification
 
 - [ ] Freeze the intended source revision and deliberately select release versions.
