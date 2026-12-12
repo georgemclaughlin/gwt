@@ -19,7 +19,12 @@
     "examples/native_review_walkthrough/candidate.gwt": "64a5fc95908ba6dfebfdc20da677582f324d81e5238e52585214109ccf3693e2",
     "examples/native_review_walkthrough/cases.json": "1377ad634eb56d366c77b87665dab992d4ba887036e7c6910756206a9025cb2d",
     "examples/native_review_walkthrough/prepare.py": "f0a9d32890ded85e0b9f83ce2c00181e41c2997f6e8496e93a7fa8bac7929f4e",
-    "tools/build_site.py": "e44ac7942667aaef6ffda4b09bf7055387e239648a7a9aba0fbe79ff89a4cbb9",
+    "examples/native_delivery/revised.gwt": "5a1257a816d911958f7e3fbb6fe281d4345482338f96b9cea5c2fe01f877bf20",
+    "examples/native_delivery/reprice.change": "b756a682279c9d16d1ba3ed5c197349b799d86df7e789ebdb18b3c0eb61a720e",
+    "examples/native_commerce/baseline.gwt": "37725ac94a05069a88f30b6f37cc050bddfb0a05ff2aa4523ab0479932f70f80",
+    "examples/native_commerce/candidate.gwt": "5c4c0d6549ad5a8fbbc57e6f1164cf5904d555252c9f5ad48b43f6ff8f014d2d",
+    "examples/native_commerce/extend-refunds.change": "63ed079a738a024ac5c4cc6f06235fa74483276fa65c33dd182c7013b71b41db",
+    "tools/build_site.py": "dde288ca24aefd9ba4c21bbe4528c81cc8db6427f96bd8f0122da9ef3d4ce070",
     "tools/highlight_site.py": "d2031eba63e4e7e2c733d3396bd22b93df841948e65465ec9ecf76043f12f6c7",
     "tools/gwt_syntax.py": "7656f6ef978a19e479dbfdfeabfae87944a8f26fc84dac5743883e8a2b69eaa9",
     "crates/gwt-core/src/vocabulary.json": "61b2e6febd9bed54a07f13fdab8e2e748dbe36d60adbb3986eec2c06f17f38a6"
@@ -38,6 +43,11 @@
   },
   "artifacts": {
     "demo/delivery-review.html": "5a9ebbde9ef277d1ee260adae3fd8e84b5986906c34af1d70a46ab13e4b93cf4",
-    "downloads/delivery-example.zip": "7b8d17634e42d4aaa16ff762f0d217acca181c043068b84fd8a1a48381acea53"
+    "downloads/delivery-example.zip": "7b8d17634e42d4aaa16ff762f0d217acca181c043068b84fd8a1a48381acea53",
+    "demo/fees.html": "a293eb11ff58cee7f05b49278ed710a6ff5ec056f4b6e608b8cd4e4f3b625884",
+    "demo/refunds.html": "22c97cd6c54c7614a3b616dcfeef94755265dcb08bdeab0f35146c164eed7b0a",
+    "demo/early.html": "c4036263130022693a9af6a7f3738446c12964c9ba18bdddbb48ddcce9daeb52",
+    "downloads/policy-examples.zip": "663d256f589304e269f9ced41061a91439447ed646b17ed89920505bd56d583c",
+    "downloads/policy-examples.zip.sha256": "5bf5b8f27f3ee4e84e79ef8501402b303fa51b8669fc4ec90e454108d8074c95"
   }
 }

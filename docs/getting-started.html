@@ -6,19 +6,19 @@
   <meta name="description" content="Read, run, change, and review an executable delivery policy with GWT's experimental Rust engine.">
   <meta name="color-scheme" content="dark light">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=syntax-3">
+  <link rel="stylesheet" href="assets/site.css?v=review-2">
 </head>
 <body>
 <header class="site-header"><a class="wordmark" href="index.html">GWT</a>
-<nav aria-label="Documentation links"><a href="index.html">Home</a><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/spec/native-draft.md">Language Reference</a></nav></header>
+<nav aria-label="Documentation links"><a href="index.html">Home</a><a href="policy-review.html">Policy review</a><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/spec/native-draft.md">Language Reference</a></nav></header>
 <main class="doc-page">
 <section class="doc-hero"><p class="eyebrow">Getting started</p>
 <h1>Read. Run. Change. Review.</h1>
-<p class="lede">Follow one delivery policy from executable rules to a review of a real change.
+<p class="lede">Use Preview 1 to follow a delivery policy from executable rules to nine captured requests.
 GWT records the evidence behind each decision, so you can check the effect of the change.</p></section>
 <div class="doc-layout"><aside class="doc-nav" aria-label="Walkthrough steps">
 <a href="#setup">Get ready</a><a href="#read">Read the policy</a><a href="#run">Run and validate</a>
-<a href="#review">Compare and review</a><a href="#next">Next steps</a></aside><article class="doc-article">
+<a href="#review">Compare and review</a><a href="#policy">Check a whole policy</a><a href="#next">Next steps</a></aside><article class="doc-article">
 <section id="setup" class="walk-step"><h2>Try A Delivery Policy</h2>
 <p>Start with the <a href="demo/delivery-review.html">interactive review</a> in your browser, or
 <a href="https://github.com/georgemclaughlin/gwt/releases/download/preview-1/delivery-example.zip" download>download the example</a> to run it yourself.
@@ -93,6 +93,13 @@ It updates the boundary examples and tests zero-weight rejection. Validate its 1
 The generated review starts pending. Use new output filenames if you repeat the command; existing reviews and decision files are protected from overwrite. Execution evidence explains what happened; the reviewer decides whether it matches the intended policy.</p>
 <p>To check the decision gate, run <code>gwt assess-review delivery.corpus.json --candidate proposed.gwt --decisions pending-decisions.json</code>. It intentionally exits with status 1 while all nine decisions are pending; this is not an execution failure.</p>
 <p>Only two outcomes change. The zero-weight rejection remains a failure in both revisions; the other cases check unchanged policy boundaries.</p><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/native-review-walkthrough.md">Continue to the nine-case walkthrough</a>
+</section>
+<section id="policy" class="walk-step">
+<p class="step-kicker">Preview 2 · In development</p>
+<h2>Which other parcels would change?</h2>
+<p>The nine captured cases tell you what happened to those requests. In a separate proposal, the store also reduces the fee for heavier parcels from 9 to 8. A <code>.change</code> file describes both weight bands and requires the delivery status to stay the same.</p>
+<div class="link-list"><a href="demo/fees.html">Inspect the two changed regions out of ten</a>
+<a href="policy-review.html">Learn how to check a policy against a change specification</a></div>
 </section>
 <section id="next" class="walk-step"><h2>Continue Exploring</h2>
 <p>Use the language reference for the rules of GWT, or explore integration with your application.</p><div class="link-list"><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/spec/native-draft.md">Native language reference</a><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/native-embedding.md">Embed the Rust engine</a><a href="https://github.com/georgemclaughlin/gwt/blob/main/examples/native_browser_host/README.md">Run GWT through WebAssembly</a><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/project-goal.md">Project goal</a><a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/python-retirement.md">Upgrading from the earlier implementation</a></div>

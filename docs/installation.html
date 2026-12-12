@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install GWT</title><link rel="stylesheet" href="assets/site.css?v=syntax-3">
+<title>Install GWT</title><link rel="stylesheet" href="assets/site.css?v=review-2">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg"></head>
 <body><header class="site-header"><a class="wordmark" href="index.html">GWT</a>
-<nav><a href="getting-started.html">Getting Started</a></nav></header>
+<nav aria-label="Documentation"><a href="policy-review.html">Policy review</a><a href="getting-started.html">Getting Started</a></nav></header>
 <main class="doc-page"><section class="doc-hero"><p class="eyebrow">Installation</p><h1>Get GWT</h1>
-<p class="lede">Run readable policies locally with a standalone executable.</p></section>
+<p class="lede">Use Preview 1 for captured cases or <a href="#development">build Preview 2</a> to compare policies with <code>policy-diff</code>.</p></section>
 <article class="doc-article" style="padding: 0 32px 64px">
 <section class="walk-step"><h2>Install Preview 1</h2>
 <p>Download the <a href="https://github.com/georgemclaughlin/gwt/releases/tag/preview-1">first GWT preview</a>
@@ -45,6 +45,18 @@ With rustup installed, extract and build it:</p>
 <p>Cargo installs the executable in its bin directory. Ensure that directory is on PATH.
 Uninstall with <code>cargo uninstall gwt-core</code>. This source package matches the release binaries and example.
 For repository development, use the <a href="https://github.com/georgemclaughlin/gwt/blob/main/docs/contributing.md">contributor guide</a>.</p></details>
+</section><section class="walk-step" id="development">
+<p class="step-kicker">Preview 2 · In development</p>
+<h2>Build the policy comparison command</h2>
+<p>To try the <a href="policy-review.html">policy review guide</a> without compiling anything, open its offline reports. To run the commands yourself, use Git and rustup to build the pinned development revision in a separate directory.</p>
+<pre><code data-language="sh"><span class="tok-kw">rustup</span> toolchain install <span class="tok-number">1.96</span>.<span class="tok-number">0</span>
+<span class="tok-kw">cargo</span> +<span class="tok-number">1.96</span>.<span class="tok-number">0</span> install <span class="tok-key">--locked</span> <span class="tok-key">--root</span> <span class="tok-string">"$HOME/.gwt-preview-2"</span> \
+  <span class="tok-key">--git</span> https://github.com/georgemclaughlin/gwt.git \
+  <span class="tok-key">--rev</span> fc80b84cf3df19bb2e563e5cf788c18dc39c6722 gwt-core
+<span class="tok-kw">export</span> PATH=<span class="tok-string">"$HOME/.gwt-preview-2/bin:$PATH"</span>
+<span class="tok-kw">gwt</span> version <span class="tok-key">--json</span></code></pre>
+<p>The PATH change lasts for this shell. Open a fresh terminal to return to your previous installation. Both builds report package version 0.1.0. Keep the engine digest with saved cases so you can identify the build that created them.</p>
+<a class="text-link" href="policy-review.html#run">Download the policies and run the checks →</a>
 </section><section class="walk-step"><h2>Check An Existing Installation</h2>
 <p>The version report should identify <code>gwt-core</code> and <code>gwt.native-version</code>.
 If it identifies <code>gwtlang</code>, your shell is finding the retired Python implementation.</p>

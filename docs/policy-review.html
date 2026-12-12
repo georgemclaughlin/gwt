@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review a policy change · GWT</title>
+  <meta name="description" content="Find a missing refund day and verify two delivery fees with GWT change specifications. Explore three offline reports or run the examples locally.">
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/site.css?v=review-2">
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="index.html">GWT</a>
+<nav aria-label="Documentation"><a href="getting-started.html">Getting started</a><a href="installation.html">Installation</a></nav></header>
+<main class="doc-page">
+<section class="doc-hero">
+  <p class="eyebrow">Policy review · Preview 2 development build</p>
+  <h1>Who loses a refund on day 45?</h1>
+  <p class="lede">A store extends its refund deadline from 30 days to 45. One proposed rule stops a day early. Find the affected customers, then check the correction.</p>
+  <div class="actions"><a class="button primary" href="demo/early.html">Find the missing day</a>
+  <a class="button secondary" href="demo/refunds.html">See the corrected policy</a></div>
+</section>
+<div class="doc-layout">
+<aside class="doc-nav" aria-label="Review steps">
+  <a href="#intent">State the change</a><a href="#compare">Read the evidence</a>
+  <a href="#fees">Check two fees</a><a href="#run">Run locally</a><a href="#limits">Understand coverage</a>
+</aside>
+<article class="doc-article">
+<section class="walk-step" id="intent">
+  <h2>Write down the promise</h2>
+  <p>Customers returning defective goods with a verified receipt should gain a refund on days 31 through 45. Write that promise in a separate <code>.change</code> file before editing the executable policy.</p>
+  <pre><code data-language="gwt">CHANGE extend defective goods refund deadline
+<span class="tok-kw">REQUEST</span> assess return
+
+<span class="tok-kw">GIVEN</span> facts.defective <span class="tok-operator">is</span> <span class="tok-bool">true</span>
+<span class="tok-kw">AND</span> facts.proof.kind <span class="tok-operator">==</span> <span class="tok-string">"receipt"</span>
+<span class="tok-kw">AND</span> facts.proof.verified <span class="tok-operator">is</span> <span class="tok-bool">true</span>
+<span class="tok-kw">AND</span> facts.days <span class="tok-operator">&gt;</span> <span class="tok-number">30</span>
+<span class="tok-kw">AND</span> facts.days <span class="tok-operator">&lt;=</span> <span class="tok-number">45</span>
+
+<span class="tok-kw">THEN</span> decision changes <span class="tok-word">from</span> <span class="tok-string">"deny"</span> <span class="tok-word">to</span> <span class="tok-string">"refund"</span>
+PRESERVE OTHERWISE</code></pre>
+  <p><code>GIVEN</code> selects the customers. <code>THEN</code> names both decisions. <code>PRESERVE OTHERWISE</code> requires every other outcome to stay the same, including rejected requests.</p>
+</section>
+<section class="walk-step" id="compare">
+  <h2>Read the evidence</h2>
+  <p>Open <a href="demo/early.html">the first report</a> and expand the missing change. The proposed rule uses <code>days &lt;= 44</code>. A customer arriving on day 45 still gets a denial.</p>
+  <div class="trace">
+    <div class="trace-row"><span class="trace-label">Promised</span><span>Refunds on days 31–45</span></div>
+    <div class="trace-row warning"><span class="trace-label">First proposal</span><span>Days 31–44 · day 45 missing</span></div>
+    <div class="trace-row decision"><span class="trace-label">Correction</span><span>Days 31–45 · exact match</span></div>
+  </div>
+  <p>In <a href="demo/refunds.html">the corrected report</a>, one of 50 input regions changes. A region groups inputs that follow the same policy conditions. Open the changed region to follow the rules and copy a concrete input for replay.</p>
+</section>
+<section class="walk-step" id="fees">
+  <h2>Change two fees and keep the status</h2>
+  <p>For nonmembers, lower the fee from 9 to 5 for parcels weighing 1,001–1,500 grams and from 9 to 8 for 1,501–5,000 grams. Both bands must keep standard delivery.</p>
+  <details><summary>Read the two change blocks</summary>
+  <pre><code data-language="gwt">CHANGE revise nonmember delivery fees
+<span class="tok-kw">REQUEST</span> quote delivery
+
+<span class="tok-kw">GIVEN</span> parcel.member <span class="tok-operator">is</span> <span class="tok-bool">false</span>
+<span class="tok-kw">AND</span> parcel.weight_grams <span class="tok-operator">&gt;</span> <span class="tok-number">1000</span>
+<span class="tok-kw">AND</span> parcel.weight_grams <span class="tok-operator">&lt;=</span> <span class="tok-number">1500</span>
+<span class="tok-kw">THEN</span> quote.fee changes <span class="tok-word">from</span> <span class="tok-number">9</span> <span class="tok-word">to</span> <span class="tok-number">5</span>
+<span class="tok-kw">AND</span> quote.status stays <span class="tok-string">"standard"</span>
+
+<span class="tok-kw">GIVEN</span> parcel.member <span class="tok-operator">is</span> <span class="tok-bool">false</span>
+<span class="tok-kw">AND</span> parcel.weight_grams <span class="tok-operator">&gt;</span> <span class="tok-number">1500</span>
+<span class="tok-kw">AND</span> parcel.weight_grams <span class="tok-operator">&lt;=</span> <span class="tok-number">5000</span>
+<span class="tok-kw">THEN</span> quote.fee changes <span class="tok-word">from</span> <span class="tok-number">9</span> <span class="tok-word">to</span> <span class="tok-number">8</span>
+<span class="tok-kw">AND</span> quote.status stays <span class="tok-string">"standard"</span>
+
+PRESERVE OTHERWISE</code></pre></details>
+  <p>Each block names every output field. <code>stays</code> checks a field even when its value should remain unchanged. Blocks can appear in either order and cannot overlap.</p>
+  <a class="text-link" href="demo/fees.html">Inspect both changes across ten regions →</a>
+</section>
+<section class="walk-step" id="run">
+  <h2>Run the comparisons locally</h2>
+  <p><a href="installation.html#development">Build the Preview 2 command</a> and download the <a href="downloads/policy-examples.zip" download>policy examples</a> and <a href="downloads/policy-examples.zip.sha256" download>SHA-256 checksum</a>. Extract the ZIP and run these commands inside <code>policy-examples</code>. Choose fresh report names each time.</p>
+  <pre><code data-language="sh"><span class="tok-kw">gwt</span> policy-diff baseline.gwt candidate.gwt \
+  <span class="tok-key">--request</span> <span class="tok-string">"assess return"</span> \
+  <span class="tok-key">--change</span> extend-refunds.change \
+  <span class="tok-key">--html</span> refunds.html <span class="tok-key">--text</span></code></pre>
+  <p>Replace <code>candidate.gwt</code> with <code>early.gwt</code> and use <code>early.html</code> for the output. The comparison writes the report and exits with status 1 because the requested change is incomplete.</p>
+  <pre><code data-language="sh"><span class="tok-kw">gwt</span> policy-diff rules.gwt revised.gwt \
+  <span class="tok-key">--request</span> <span class="tok-string">"quote delivery"</span> \
+  <span class="tok-key">--change</span> reprice.change \
+  <span class="tok-key">--html</span> fees.html <span class="tok-key">--text</span></code></pre>
+</section>
+<section class="walk-step" id="limits">
+  <h2>What does a match cover?</h2>
+  <p>Full comparison checks every input region for supported policies. Unsupported constructs stop the comparison. Extra thresholds can split an expected region and fail an exact match even when the displayed outcomes agree.</p>
+  <p>For more complex rules, a bounded comparison covers only the supplied inputs. To see how specific historical requests behave and record a human decision, use the <a href="getting-started.html#review">captured-case walkthrough</a>.</p>
+</section>
+</article></div></main>
+<footer class="footer"><span>GWT · Experimental language</span><a href="index.html">Home</a><a href="getting-started.html">Getting started</a><a href="installation.html">Installation</a></footer>
+</body></html>

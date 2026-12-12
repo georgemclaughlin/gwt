@@ -869,3 +869,28 @@ pre code {
   }
 
 }
+
+.walk-step[id] {
+  scroll-margin-top: 8rem;
+}
+
+.doc-article summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 750;
+}
+
+.doc-article details[open] summary {
+  margin-bottom: 1rem;
+}
+
+.doc-article code:not(pre code),
+.doc-hero code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .doc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -61,11 +61,19 @@ class SiteHighlightingTests(unittest.TestCase):
                          set(VOCABULARY['actions'] + VOCABULARY['structural']['statement'] + ['find', 'exists']))
 
     def test_public_examples_are_highlighted_and_refresh_is_idempotent(self):
-        for name in ['index.html', 'getting-started.html', 'installation.html']:
+        for name in ['index.html', 'getting-started.html', 'installation.html', 'policy-review.html']:
             page = (ROOT / 'docs' / name).read_text()
             self.assertEqual(highlight_page(page), page, name)
             for block in re.findall(r'<pre\b[^>]*>(.*?)</pre>', page, re.S):
                 self.assertIn('class="tok-', block, name)
+
+    def test_policy_guide_uses_the_checked_change_documents(self):
+        page = (ROOT / 'docs/policy-review.html').read_text()
+        blocks = re.findall(r'<code data-language="gwt">(.*?)</code>', page, re.S)
+        self.assertEqual([plain_text(block) for block in blocks], [
+            (ROOT / 'examples' / name).read_text().strip()
+            for name in ('native_commerce/extend-refunds.change', 'native_delivery/reprice.change')
+        ])
 
     def test_review_templates_and_evidence_text_survive_coloring(self):
         source = 'WHEN check <item>\n  REQUIRE item.weight > 0\n'

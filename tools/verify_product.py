@@ -63,6 +63,21 @@ def verify(executable, site=ROOT / 'docs'):
         review = run('review', 'delivery.corpus.json', '--candidate', 'proposed.gwt', '--html', 'review.html', cwd=example, env=minimal)
         assert review['complete'] and review['totals']['compared'] == 9 and review['totals']['outcomeChanged'] == 2
         assert review['totals']['candidateFailed'] == 1
+        # The published policy examples must reproduce each linked report offline.
+        with zipfile.ZipFile(site / 'downloads/policy-examples.zip') as source:
+            source.extractall(work / 'download')
+        policies = work / 'download/policy-examples'
+        for page, old, new, request, change, status in [
+            ('fees', 'rules.gwt', 'revised.gwt', 'quote delivery', 'reprice.change', 0),
+            ('refunds', 'baseline.gwt', 'candidate.gwt', 'assess return', 'extend-refunds.change', 0),
+            ('early', 'baseline.gwt', 'early.gwt', 'assess return', 'extend-refunds.change', 1),
+        ]:
+            name = page + '.html'
+            report = run('policy-diff', old, new, '--request', request, '--change', change,
+                         '--html', name, cwd=policies, env=minimal, code=status)
+            assert report['matchesExpectation'] is (status == 0)
+            assert (policies / name).read_bytes() == (site / 'demo' / name).read_bytes()
+        assert 'facts.days = 45' in (policies / 'early.html').read_text()
         # Install and upgrade from a relocated bundle, then refuse an old Python command.
         bundle = work / 'bundle'; (bundle / 'bin').mkdir(parents=True)
         shutil.copy2(executable, bundle / 'bin/gwt'); shutil.copy2(ROOT / 'packaging/install.sh', bundle / 'install.sh')
@@ -89,12 +104,21 @@ def verify(executable, site=ROOT / 'docs'):
             a=dict(attrs)
             if 'href' in a: self.links.append(a['href'])
             if 'id' in a: self.ids.add(a['id'])
-    for name in ('index.html', 'getting-started.html', 'installation.html'):
+    pages = {}
+    for name in ('index.html', 'getting-started.html', 'installation.html', 'policy-review.html'):
         path=site/name; text=path.read_text(); page=Links();page.feed(text)
         assert 'target/debug' not in text and 'work/native-foundation-checkpoint' not in text
+        pages[name] = page
+    for name, page in pages.items():
+        path = site / name
         for href in page.links:
             if href.startswith('#'): assert href[1:] in page.ids, href
-            elif not href.startswith(('https:', 'http:')): assert (path.parent/href.split('#')[0].split('?')[0]).exists(), href
+            elif not href.startswith(('https:', 'http:')):
+                target, _, fragment = href.partition('#')
+                target = target.split('?')[0]
+                assert (path.parent / target).exists(), href
+                if fragment and target in pages:
+                    assert fragment in pages[target].ids, href
     return {'engine': version, 'exampleEntriesValidated': len(catalog['entries']),
             'downloadedCasesCompared': 9, 'changedOutcomes': 2, 'expectedFailures': 1,
             'runtimeWithoutToolchainPath': True, 'installUpgradeUninstall': True,
