@@ -1,22 +1,31 @@
 # Preview 2 evaluation candidate
 
-This local candidate adds policy comparison and readable change specifications
+The unpublished candidate adds policy comparison and readable change specifications
 to the executable rules and captured-case review in [Preview 1](preview-1.md).
 It uses the experimental native language and the existing 0.1.0 Rust package.
-Identify a build by its commit, engine digest and archive checksum. No Preview 2
-tag, publication, or supported platform expansion is implied.
+The frozen [source revision](https://github.com/georgemclaughlin/gwt/commit/c031a4a05ba25ef75fbb1c687c44213ac414b524)
+passed [CI](https://github.com/georgemclaughlin/gwt/actions/runs/49011453573)
+and both [distribution jobs](https://github.com/georgemclaughlin/gwt/actions/runs/49011833843).
+The candidate contains 18 assets plus the release manifest and checksums.
+The browser playground is separate from this revision.
+
+Both downloaded binaries reproduced the three policy comparison reports byte
+for byte and passed the Node host suite. The installed VS Code 1.149.0 extension
+host passed with the static musl executable. The separate delivery example
+archive demonstrates captured-case review with a different proposal.
 
 ## Try a policy review
 
 Use the x86-64 Linux musl bundle for a standalone executable. Verify the
 provided checksums, extract the archive and put its `bin` directory on PATH.
 Check `gwt version` against the supplied qualification record. Run the
-following from the extracted examples directory with a fresh report path.
+following from the extracted `policy-examples` directory in `policy-examples.zip`
+with a fresh report path.
 
 ```sh
-gwt validate native_delivery/revised.gwt
-gwt policy-diff native_delivery/rules.gwt native_delivery/revised.gwt \
-  --request "quote delivery" --change native_delivery/reprice.change \
+gwt validate revised.gwt
+gwt policy-diff rules.gwt revised.gwt \
+  --request "quote delivery" --change reprice.change \
   --html my-review.html --text
 ```
 
@@ -37,6 +46,6 @@ path. The comparison should fail. For a second exercise, follow the
   Resource limits do not isolate the process from the host.
 - Local Linux tests do not establish compatibility across distributions.
   See the GNU qualification record for required glibc symbols.
-- The [release checklist](release-checklist.md) still requires a reviewed
-  revision, hosted CI, distribution artifacts and publication approval.
+- The [release checklist](release-checklist.md) still requires owner review
+  and publication approval. No Preview 2 tag or public release has been created.
   Human review sessions remain pending and external pilots deferred.

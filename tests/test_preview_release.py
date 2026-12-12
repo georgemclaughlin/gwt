@@ -74,6 +74,27 @@ class PreviewReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already exists'):
             prepare(self.root, self.run, 'preview-1', output)
 
+    def test_preview_two_requires_matching_policy_assets(self):
+        for target in TARGETS:
+            folder = self.root / ('gwt-preview-' + target)
+            site = json.loads((folder / 'build.json').read_text())
+            policy = folder / 'policy-examples.zip'
+            with zipfile.ZipFile(policy, 'w') as archive:
+                archive.writestr(zipfile.ZipInfo('policy-examples/engine.json'), json.dumps(site['engine']))
+            checksum = folder / 'policy-examples.zip.sha256'
+            checksum.write_text(f'{sha(policy)}  {policy.name}\n')
+            for path in (policy, checksum):
+                site['artifacts']['downloads/' + path.name] = sha(path)
+            for name in ('fees.html', 'refunds.html', 'early.html'):
+                (folder / name).write_text(name)
+                site['artifacts']['demo/' + name] = sha(folder / name)
+            (folder / 'build.json').write_text(json.dumps(site))
+        result = prepare(self.root, self.run, 'preview-2', self.root / 'candidate')
+        self.assertEqual(len(result['files']), 18)
+        (folder / 'early.html').write_text('different')
+        with self.assertRaisesRegex(ValueError, 'policy asset mismatch'):
+            prepare(self.root, self.run, 'preview-2', self.root / 'corrupt')
+
     def test_refuses_failed_run_wrong_commit_or_wrong_engine_before_output(self):
         for label in ('run', 'commit', 'engine'):
             with self.subTest(label=label):

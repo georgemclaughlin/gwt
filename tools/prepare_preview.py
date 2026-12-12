@@ -115,6 +115,18 @@ def prepare(artifacts, run, tag, output):
                         'example manifest does not cover ZIP')
                 for name, digest in index['files'].items():
                     require(hashlib.sha256(archive.read(prefix + name)).hexdigest() == digest, 'example checksum mismatch')
+            if tag != 'preview-1':
+                for asset in ('downloads/policy-examples.zip', 'downloads/policy-examples.zip.sha256',
+                              'demo/fees.html', 'demo/refunds.html', 'demo/early.html'):
+                    path = one(folder, Path(asset).name)
+                    require(site['artifacts'].get(asset) == sha(path), f'policy asset mismatch: {asset}')
+                    include(path)
+                policy = assets['policy-examples.zip']
+                require(assets['policy-examples.zip.sha256'].read_text().split() == [sha(policy), policy.name],
+                        'policy checksum mismatch')
+                with zipfile.ZipFile(policy) as archive:
+                    require(json.loads(archive.read('policy-examples/engine.json')) == product['engine'],
+                            'policy engine mismatch')
             for path in (binary, checksum, source, example, review):
                 include(path)
             include(q_path, target + '-qualification.json')
