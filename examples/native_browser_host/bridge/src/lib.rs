@@ -1,5 +1,8 @@
 //! Small, bounded, filesystem-free bridge. Each preview uses a fresh worker/instance.
-use gwt_core::{ProgramLimits, SourceBundle, compile_bundle, engine_identity};
+use gwt_core::{
+    ProgramLimits, SourceBundle, ValidationOptions, compare_policies, compile_bundle,
+    engine_identity, validate_bundle,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::cell::RefCell;
@@ -14,6 +17,8 @@ struct Request {
     request: String,
     input: Value,
     limits: ProgramLimits,
+    #[serde(default)]
+    baseline: Option<SourceBundle>,
 }
 
 fn execute(bytes: &[u8]) -> Value {
@@ -30,6 +35,38 @@ fn execute(bytes: &[u8]) -> Value {
         || request.limits.call_depth > maximum.call_depth
     {
         return json!({"kind":"gwt.browser-error","phase":"limits","message":"Preview limits cannot exceed native defaults."});
+    }
+    if let Some(baseline) = &request.baseline {
+        let original = match compile_bundle(baseline) {
+            Ok(program) => program,
+            Err(diagnostic) => {
+                return json!({"kind":"gwt.browser-error","phase":"baseline","diagnostic":diagnostic});
+            }
+        };
+        let draft = match compile_bundle(&request.bundle) {
+            Ok(program) => program,
+            Err(diagnostic) => {
+                return json!({"kind":"gwt.browser-error","phase":"check","diagnostic":diagnostic});
+            }
+        };
+        let validation = validate_bundle(
+            &request.bundle,
+            ValidationOptions {
+                limits: request.limits,
+                ..Default::default()
+            },
+        );
+        let comparison = match compare_policies(&original, &draft, &request.request) {
+            Ok(report) => report,
+            Err(diagnostic) => json!({"ok":false, "diagnostic":diagnostic}),
+        };
+        return json!({
+            "kind":"gwt.browser-comparison","schemaVersion":1,"engine":engine_identity(),
+            "baseline":original.run_request(&request.request,&request.input,request.limits),
+            "execution":draft.run_request(&request.request,&request.input,request.limits),
+            "validation":validation,
+            "comparison":comparison,
+        });
     }
     match compile_bundle(&request.bundle) {
         Ok(program) => json!({

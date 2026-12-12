@@ -122,6 +122,11 @@ matter; the source digest alone is not execution verification.
 
 ## Run a local browser preview
 
+The [policy playground](playground.html) compares an editable draft with a
+fixed baseline. Both executions receive the same JSON input. The worker also
+validates the draft scenarios and calls the native full comparison API.
+[Build and verify the playground](../examples/native_browser_host/README.md#site-playground).
+
 The [browser host experiment](../examples/native_browser_host/README.md) builds
 the same core as WebAssembly for an offline invoice what-if preview. Its worker
 accepts a frozen source bundle and raw JSON facts, preserving native numbers,

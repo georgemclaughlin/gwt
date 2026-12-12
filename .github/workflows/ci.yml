@@ -89,9 +89,15 @@ jobs:
         with:
           node-version: '22'
       - name: Install Rust
-        run: rustup toolchain install 1.96.0 --profile minimal
+        run: rustup toolchain install 1.96.0 --profile minimal --component clippy
       - name: Install GWT outside the source tree
         run: cargo +1.96.0 install --path crates/gwt-core --locked --root "$RUNNER_TEMP/gwt-install"
+      - name: Verify the static policy playground
+        run: |
+          rustup target add wasm32-unknown-unknown --toolchain 1.96.0
+          cargo +1.96.0 fetch --locked --manifest-path examples/native_browser_host/bridge/Cargo.toml
+          python tools/build_playground.py --check
+          node --test tests/playground.test.mjs
       - name: Verify the consumer product and generated site
         run: python tools/verify_product.py --gwt "$RUNNER_TEMP/gwt-install/bin/gwt"
       - name: Check policy comparison coverage

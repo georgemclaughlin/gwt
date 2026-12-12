@@ -62,6 +62,12 @@ manifest under `docs/`. The generated reviewer decisions remain pending.
 Use any static server to preview `docs/`. Changes to engine identity require fresh
 captures; never rewrite a saved case's identity to make it replay.
 
+The [policy playground](../examples/native_browser_host/README.md#site-playground)
+has its own WebAssembly build. After changing the engine, browser bridge or
+playground examples, run `python tools/build_playground.py` and
+`node --test tests/playground.test.mjs`. CI rebuilds the module and checks
+the generated assets against the checkout.
+
 ## Package qualification
 
 ```sh

@@ -105,7 +105,7 @@ def verify(executable, site=ROOT / 'docs'):
             if 'href' in a: self.links.append(a['href'])
             if 'id' in a: self.ids.add(a['id'])
     pages = {}
-    for name in ('index.html', 'getting-started.html', 'installation.html', 'policy-review.html'):
+    for name in ('index.html', 'getting-started.html', 'installation.html', 'policy-review.html', 'playground.html'):
         path=site/name; text=path.read_text(); page=Links();page.feed(text)
         assert 'target/debug' not in text and 'work/native-foundation-checkpoint' not in text
         pages[name] = page

@@ -18,6 +18,10 @@ Open the [project site](https://georgemclaughlin.github.io/gwt/). The site inclu
 and a standalone example download. See [Getting Started](docs/getting-started.html)
 and [installation](docs/installation.html). Download the [Linux x86-64 preview](https://github.com/georgemclaughlin/gwt/releases/tag/preview-1); no Rust or Python installation is needed.
 
+The [playground](docs/playground.html) runs the Rust engine locally in a Web Worker.
+Edit a delivery fee or refund deadline, run the embedded scenarios and select
+a decision step to jump to its source. See the [browser build guide](examples/native_browser_host/README.md#site-playground).
+
 With Git and Rust installed, build the developer preview from this checkout:
 
 ```sh

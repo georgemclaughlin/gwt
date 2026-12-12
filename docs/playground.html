@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Edit and run GWT policies locally. Compare delivery fees and refund decisions, inspect the rules and check embedded scenarios.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; object-src 'none'; base-uri 'none'">
+<title>Policy playground · GWT</title>
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/site.css?v=review-2">
+<link rel="stylesheet" href="playground/style.css">
+<script type="module" src="playground/app.mjs"></script>
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="index.html">GWT</a>
+<nav aria-label="Documentation"><a href="getting-started.html">Getting started</a><a href="policy-review.html">Policy review</a></nav></header>
+<main>
+<div class="intro">
+  <div><p class="eyebrow">Interactive example</p><h1>Policy playground</h1></div>
+  <label>Example <select id="policy" disabled><option value="delivery">Delivery fees</option><option value="refunds">Refund deadline</option></select></label>
+</div>
+<div class="bar">
+  <p id="hint">Loading the Rust engine…</p>
+  <div class="controls"><button id="reset" disabled>Reset example</button><button class="run" id="run" disabled>▶ Run &amp; compare</button><button id="stop" hidden>Stop</button></div>
+</div>
+<noscript>This playground needs JavaScript and WebAssembly. <a href="policy-review.html">Read the offline reports.</a></noscript>
+<div class="workspace">
+  <section class="panel source">
+    <div class="heading"><h2>Policy source</h2><div class="switch"><button id="original" aria-pressed="false">Original</button><button id="draft" aria-pressed="true">Draft</button></div></div>
+    <div class="editor"><pre id="lines" aria-hidden="true"></pre>
+    <textarea id="source" wrap="off" spellcheck="false" autocapitalize="off" aria-label="Draft policy source" disabled></textarea></div>
+    <div class="foot"><span id="position"></span><span>Ctrl / ⌘ + Enter to run</span></div>
+  </section>
+  <div class="stack">
+    <section class="panel">
+      <div class="heading"><h2><label for="input">Request input</label></h2><code id="request"></code></div>
+      <textarea id="input" spellcheck="false" autocapitalize="off" disabled></textarea>
+      <div id="presets" class="controls"></div>
+    </section>
+    <section class="panel">
+      <div class="heading"><h2>Decision</h2><span id="change"></span></div>
+      <p role="status" id="status">Preparing the example…</p>
+      <div id="results" hidden>
+        <div class="pair"><div><h3>Original</h3><pre id="before"></pre></div><div><h3>Draft</h3><pre id="after"></pre></div></div>
+        <details open><summary>Draft execution</summary><div id="trace"></div></details>
+        <details id="tests"><summary id="test-count">Scenarios</summary><div id="scenarios"></div></details>
+        <details><summary id="coverage">Policy changes</summary><div id="regions"></div></details>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="privacy">Runs locally in a Web Worker. Edits stay in this tab and are lost on reload. Full comparison covers supported policies only. <a href="policy-review.html#limits">About coverage</a></p>
+</main>
+</body></html>

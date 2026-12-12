@@ -79,3 +79,30 @@ older versions, other operating systems,
 production hosting/CSP, accessibility studies, throughput, scenarios through this
 ABI, and actual human comprehension remain unqualified. No business effects are
 performed; a client-controlled preview is not an authoritative production decision.
+
+## Site playground
+
+The [site playground](../../docs/playground.html) uses this same bridge with
+an optional `baseline` source bundle. The `gwt.browser-comparison` response
+contains the baseline and draft request executions, draft validation and a full
+policy comparison. Request and validation limits apply to those executions.
+Full comparison uses its own native limits. An unsupported comparison leaves
+the two individual runs available. The editor keeps drafts in memory per
+example. All requests use fresh workers with the same timeout and memory cap.
+
+From the repository root, regenerate the checked-in static assets after changes
+to the bridge, Rust engine or either example. The distribution builds of the
+CLI have their own source identities. The website worker uses the checkout.
+
+```sh
+rustup target add wasm32-unknown-unknown --toolchain 1.96.0
+cargo +1.96.0 fetch --locked --manifest-path examples/native_browser_host/bridge/Cargo.toml
+python tools/build_playground.py
+python tools/build_playground.py --check
+node --test tests/playground.test.mjs
+```
+
+Serve the docs directory over HTTP or HTTPS and open `playground.html`.
+The optional `node tools/check_playground.cjs` check requires Playwright
+with Chromium. It intercepts asset requests in memory and tests both viewport
+sizes with the network disabled after page load.

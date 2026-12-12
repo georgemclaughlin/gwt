@@ -23,11 +23,21 @@ if registry(here/'bridge/Cargo.lock') != registry(core/'engine-dependencies.lock
     raise SystemExit('Bridge registry dependencies differ from the selected core baseline.')
 bridge = output/'bridge'
 shutil.copytree(here/'bridge', bridge, ignore=shutil.ignore_patterns('target'))
-manifest = (bridge/'Cargo.toml').read_text().replace('"../../../crates/gwt-core"', json.dumps(str(core)))
+# Cargo hashes out-of-workspace dependency paths into symbol identities.
+# Use a stable workspace-relative member for reproducible WebAssembly.
+member = bridge/'gwt-core'
+shutil.copytree(core/'src', member/'src')
+for name in ('Cargo.toml', 'build.rs', 'engine-dependencies.lock'):
+    shutil.copyfile(core/name, member/name)
+manifest = (bridge/'Cargo.toml').read_text().replace('"../../../crates/gwt-core"', '"gwt-core"')
 (bridge/'Cargo.toml').write_text(manifest)
 environment = dict(os.environ)
 environment['CARGO_TARGET_DIR'] = str(output/'target')
-environment['CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS'] = '-C link-arg=--max-memory=67108864'
+cargo_home = Path(os.environ.get('CARGO_HOME', Path.home()/'.cargo')).resolve()
+environment['CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS'] = (
+    '-C link-arg=--max-memory=67108864 '
+    f'--remap-path-prefix={cargo_home}=cargo --remap-path-prefix={bridge}=bridge'
+)
 commands = []
 for label, flags in [('tests',['test']),('clippy',['clippy','--all-targets','--','-D','warnings']),('wasm',['build','--release','--target','wasm32-unknown-unknown'])]:
     command = ['rustup','run',args.toolchain,'cargo',flags[0],'--manifest-path',str(bridge/'Cargo.toml'),'--locked','--offline',*flags[1:]]
