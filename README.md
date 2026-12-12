@@ -16,9 +16,9 @@ not yet been demonstrated.
 
 Open the [project site](https://georgemclaughlin.github.io/gwt/). The site includes an interactive delivery-policy review
 and a standalone example download. See [Getting Started](docs/getting-started.html)
-and [installation](docs/installation.html). Download the [Linux x86-64 preview](https://github.com/georgemclaughlin/gwt/releases/tag/preview-1); no Rust or Python installation is needed.
+and [installation](docs/installation.html). Download the [Linux x86-64 preview](https://github.com/georgemclaughlin/gwt/releases/tag/preview-2); no Rust or Python installation is needed.
 
-The [playground](docs/playground.html) runs the Rust engine locally in a Web Worker.
+The [playground](https://georgemclaughlin.github.io/gwt/playground.html) runs the Rust engine locally in a Web Worker.
 Edit a delivery fee or refund deadline, run the embedded scenarios and select
 a decision step to jump to its source. See the [browser build guide](examples/native_browser_host/README.md#site-playground).
 
@@ -42,10 +42,10 @@ nine captured cases and leaves reviewer decisions pending.
 | [Language reference](docs/spec/native-draft.md) | Syntax, types, state, contracts, failures, and evidence |
 | [Examples](examples/README.md) | Validated programs and focused language examples |
 | [Review walkthrough](docs/native-review-walkthrough.md) | Read, change, explain, and review one policy |
-| [Policy comparison](docs/policy-diff.md) | Find every changed outcome region for a supported request (development build) |
-| [Pricing and expenses](examples/policy_domains/README.md) | Compare every order or list within explicit input bounds (development build) |
-| [Change specifications](docs/change-spec.md) | Specify permitted changes and preserved fields (development build) |
-| [Returns walkthrough](examples/native_commerce/README.md) | Check intended changes, review captures and generate a regression scenario (development build) |
+| [Policy comparison](docs/policy-diff.md) | Find every changed outcome region for a supported request |
+| [Pricing and expenses](examples/policy_domains/README.md) | Compare every order or list within explicit input bounds |
+| [Change specifications](docs/change-spec.md) | Specify permitted changes and preserved fields |
+| [Returns walkthrough](examples/native_commerce/README.md) | Check intended changes, review captures and generate a regression scenario |
 | [Editor](vscode-gwt/README.md) | Checking, navigation, formatting, and execution in VS Code |
 | [Embed GWT](docs/native-embedding.md) | Rust library and host boundaries |
 | [Upgrade guide](docs/python-retirement.md) | Retired Python implementation and command conflicts |

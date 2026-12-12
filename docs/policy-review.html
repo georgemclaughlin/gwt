@@ -14,7 +14,7 @@
 <nav aria-label="Documentation"><a href="getting-started.html">Getting started</a><a href="installation.html">Installation</a><a href="playground.html">Playground</a></nav></header>
 <main class="doc-page">
 <section class="doc-hero">
-  <p class="eyebrow">Policy review · Preview 2 development build</p>
+  <p class="eyebrow">Policy review · Preview 2</p>
   <h1>Who loses a refund on day 45?</h1>
   <p class="lede">A store extends its refund deadline from 30 days to 45. One proposed rule stops a day early. Find the affected customers, then check the correction.</p>
   <div class="actions"><a class="button primary" href="demo/early.html">Find the missing day</a>
@@ -77,7 +77,7 @@ PRESERVE OTHERWISE</code></pre></details>
 </section>
 <section class="walk-step" id="run">
   <h2>Run the comparisons locally</h2>
-  <p><a href="installation.html#development">Build the Preview 2 command</a> and download the <a href="downloads/policy-examples.zip" download>policy examples</a> and <a href="downloads/policy-examples.zip.sha256" download>SHA-256 checksum</a>. Extract the ZIP and run these commands inside <code>policy-examples</code>. Choose fresh report names each time.</p>
+  <p><a href="installation.html">Install GWT Preview 2</a> and download the <a href="https://github.com/georgemclaughlin/gwt/releases/download/preview-2/policy-examples.zip" download>policy examples</a> and <a href="https://github.com/georgemclaughlin/gwt/releases/download/preview-2/policy-examples.zip.sha256" download>SHA-256 checksum</a>. Extract the ZIP and run these commands inside <code>policy-examples</code>. Choose fresh report names each time.</p>
   <pre><code data-language="sh"><span class="tok-kw">gwt</span> policy-diff baseline.gwt candidate.gwt \
   <span class="tok-key">--request</span> <span class="tok-string">"assess return"</span> \
   <span class="tok-key">--change</span> extend-refunds.change \

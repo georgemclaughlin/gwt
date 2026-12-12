@@ -1,7 +1,7 @@
 # Compare the outcomes of two policies
 
 Which parcels get a different quote after the low-fee limit moves from 1,000
-to 1,500 grams? With a development build of GWT, run this from the checkout:
+to 1,500 grams? With GWT Preview 2, run this from the checkout:
 
 ```sh
 gwt policy-diff examples/native_delivery/rules.gwt \
@@ -137,7 +137,7 @@ remain separate.
 
 The [returns walkthrough](../examples/native_commerce/README.md) includes two
 programs, two host requests and an independently written expected change.
-Run it from its example directory with a development build.
+Run it from its example directory with GWT Preview 2.
 
 - `--html NEW_REPORT.html` writes an offline report with changed regions, source
   trails, outcomes, numbered replay inputs and the two program identities.

@@ -1,11 +1,11 @@
 # GWT release checklist
 
-Status: [Preview 1](preview-1.md) is the authorized, limited GitHub prerelease scope.
+Current GitHub prerelease: [Preview 2](preview-2.md).
 Stable publication and the historical pilot milestone remain pending. GWT retains its name
 and MIT license. One Rust engine owns the `gwt` executable. Package version,
 language version, and artifact schema versions are separate decisions.
 
-See the [Preview 2 evaluation candidate](preview-2.md) for local review steps.
+See the [Preview 2 walkthrough](preview-2.md) for local review steps.
 
 ## Product qualification
 

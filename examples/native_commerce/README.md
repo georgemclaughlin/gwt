@@ -6,7 +6,7 @@ keep their 14-day window. A registered gift can receive store credit through
 day 14. Other gifts, missing proof and unverified receipts go to review.
 Negative ages fail before the proof check.
 
-Use the development build of `gwt` from this directory. Choose fresh output
+Use GWT Preview 2 from this directory. Choose fresh output
 paths for each run. The two inputs stand in for requests captured by a host.
 The host owns the refund transaction and should act only on successful results.
 

@@ -1,12 +1,12 @@
-# Preview 2 evaluation candidate
+# GWT Preview 2
 
-The unpublished candidate adds policy comparison and readable change specifications
+[Preview 2](https://github.com/georgemclaughlin/gwt/releases/tag/preview-2) adds policy comparison and readable change specifications
 to the executable rules and captured-case review in [Preview 1](preview-1.md).
 It uses the experimental native language and the existing 0.1.0 Rust package.
 The frozen [source revision](https://github.com/georgemclaughlin/gwt/commit/c031a4a05ba25ef75fbb1c687c44213ac414b524)
 passed [CI](https://github.com/georgemclaughlin/gwt/actions/runs/49011453573)
 and both [distribution jobs](https://github.com/georgemclaughlin/gwt/actions/runs/49011833843).
-The candidate contains 18 assets plus the release manifest and checksums.
+The release contains 18 assets plus the release manifest and checksums.
 The browser playground is separate from this revision.
 
 Both downloaded binaries reproduced the three policy comparison reports byte
@@ -46,6 +46,4 @@ path. The comparison should fail. For a second exercise, follow the
   Resource limits do not isolate the process from the host.
 - Local Linux tests do not establish compatibility across distributions.
   See the GNU qualification record for required glibc symbols.
-- The [release checklist](release-checklist.md) still requires owner review
-  and publication approval. No Preview 2 tag or public release has been created.
-  Human review sessions remain pending and external pilots deferred.
+- Human review sessions remain pending and external pilots deferred.

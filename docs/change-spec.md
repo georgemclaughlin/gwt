@@ -1,7 +1,7 @@
 # Describe a permitted policy change
 
 A change document lets a reviewer state the desired outcome before anyone
-edits the policy. This experimental development feature uses a separate
+edits the policy. This experimental feature uses a separate
 `.change` file. The two `.gwt` programs remain independently executable.
 
 ## Extend the refund deadline
@@ -25,7 +25,7 @@ THEN decision changes from "deny" to "refund"
 PRESERVE OTHERWISE
 ```
 
-Run from the checkout with a development build of `gwt` and a fresh report path.
+Run from the checkout with GWT Preview 2 and a fresh report path.
 
 ```sh
 gwt policy-diff examples/native_commerce/baseline.gwt examples/native_commerce/candidate.gwt \
