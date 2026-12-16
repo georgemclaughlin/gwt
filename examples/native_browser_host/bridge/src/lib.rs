@@ -1,7 +1,7 @@
 //! Small, bounded, filesystem-free bridge. Each preview uses a fresh worker/instance.
 use gwt_core::{
-    ProgramLimits, SourceBundle, ValidationOptions, compare_policies, compile_bundle,
-    engine_identity, validate_bundle,
+    ProgramLimits, SourceBundle, ValidationOptions, compare_bounded_policies, compare_policies,
+    compile_bundle, engine_identity, validate_bundle,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -19,6 +19,8 @@ struct Request {
     limits: ProgramLimits,
     #[serde(default)]
     baseline: Option<SourceBundle>,
+    #[serde(default)]
+    domain: Option<Value>,
 }
 
 fn execute(bytes: &[u8]) -> Value {
@@ -56,7 +58,11 @@ fn execute(bytes: &[u8]) -> Value {
                 ..Default::default()
             },
         );
-        let comparison = match compare_policies(&original, &draft, &request.request) {
+        let result = match &request.domain {
+            Some(domain) => compare_bounded_policies(&original, &draft, &request.request, domain),
+            None => compare_policies(&original, &draft, &request.request),
+        };
+        let comparison = match result {
             Ok(report) => report,
             Err(diagnostic) => json!({"ok":false, "diagnostic":diagnostic}),
         };
@@ -67,6 +73,9 @@ fn execute(bytes: &[u8]) -> Value {
             "validation":validation,
             "comparison":comparison,
         });
+    }
+    if request.domain.is_some() {
+        return json!({"kind":"gwt.browser-error","phase":"input","message":"A comparison domain requires a baseline."});
     }
     match compile_bundle(&request.bundle) {
         Ok(program) => json!({

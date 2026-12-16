@@ -19,10 +19,12 @@ def build(check):
     for key, folder, original, draft, facts, request in [
         ('delivery', 'native_delivery', 'rules.gwt', 'revised.gwt', 'input.json', 'quote delivery'),
         ('refunds', 'native_commerce', 'baseline.gwt', 'candidate.gwt', 'day45.json', 'assess return'),
+        ('pricing', 'native_return_values', 'rules.gwt', 'volume.gwt', 'volume-input.json', 'quote order'),
     ]:
         path = ROOT / 'examples' / folder
         examples[key] = dict(original=(path / original).read_text(), draft=(path / draft).read_text(),
                              input=(path / facts).read_text().strip(), request=request)
+    examples['pricing']['domain'] = json.loads((ROOT / 'examples/policy_domains/pricing.json').read_text())
     files['examples.json'] = (json.dumps(examples, indent=2) + '\n').encode()
     with tempfile.TemporaryDirectory() as temp:
         out = Path(temp) / 'build'

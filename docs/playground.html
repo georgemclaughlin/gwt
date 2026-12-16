@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Edit and run GWT policies locally. Compare delivery fees and refund decisions, inspect the rules and check embedded scenarios.">
+<meta name="description" content="Edit and run GWT policies locally. Compare delivery fees, refund decisions and volume discounts, inspect the rules and check embedded scenarios.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; object-src 'none'; base-uri 'none'">
 <title>Policy playground · GWT</title>
 <link rel="icon" href="assets/favicon.svg">
@@ -17,7 +17,7 @@
 <main>
 <div class="intro">
   <div><p class="eyebrow">Interactive example</p><h1>Policy playground</h1></div>
-  <label>Example <select id="policy" disabled><option value="delivery">Delivery fees</option><option value="refunds">Refund deadline</option></select></label>
+  <label>Example <select id="policy" disabled><option value="delivery">Delivery fees</option><option value="refunds">Refund deadline</option><option value="pricing">Volume discount</option></select></label>
 </div>
 <div class="bar">
   <p id="hint">Loading the Rust engine…</p>
@@ -36,6 +36,7 @@
       <div class="heading"><h2><label for="input">Request input</label></h2><code id="request"></code></div>
       <textarea id="input" spellcheck="false" autocapitalize="off" disabled></textarea>
       <div id="presets" class="controls"></div>
+      <p id="scope" hidden>Comparison covers 88 orders with unit prices 19.95–20.05 in one-cent steps, quantities 0–3 and both membership states. Editing the request changes only the individual run.</p>
     </section>
     <section class="panel">
       <div class="heading"><h2>Decision</h2><span id="change"></span></div>

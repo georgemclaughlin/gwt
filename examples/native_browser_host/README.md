@@ -84,14 +84,16 @@ performed; a client-controlled preview is not an authoritative production decisi
 
 The [site playground](../../docs/playground.html) uses this same bridge with
 an optional `baseline` source bundle. The `gwt.browser-comparison` response
-contains the baseline and draft request executions, draft validation and a full
-policy comparison. Request and validation limits apply to those executions.
+contains the baseline and draft request executions, draft validation and a policy
+comparison. The optional `domain` field selects the native bounded comparison
+for the volume discount example. Its 88 inputs stay fixed when the individual
+request changes. Delivery and refund policies use full comparison. Request and validation limits apply to those executions.
 Full comparison uses its own native limits. An unsupported comparison leaves
 the two individual runs available. The editor keeps drafts in memory per
 example. All requests use fresh workers with the same timeout and memory cap.
 
 From the repository root, regenerate the checked-in static assets after changes
-to the bridge, Rust engine or either example. The distribution builds of the
+to the bridge, Rust engine or the examples. The distribution builds of the
 CLI have their own source identities. The website worker uses the checkout.
 
 ```sh

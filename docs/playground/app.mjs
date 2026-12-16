@@ -16,6 +16,16 @@ const choices = {
       'Zero weight': {parcel:{weight_grams:0,member:false}}
     }
   },
+  pricing: {
+    hint: 'Change the unit price threshold from 20.0 to 20.01. Which orders lose the 15% discount?',
+    line: 'order.quantity >= 2',
+    presets: {
+      'At threshold': {order:{unit_price:'20.00',quantity:2,member:true}},
+      'One cent below': {order:{unit_price:'19.99',quantity:2,member:true}},
+      'Nonmember': {order:{unit_price:'20.00',quantity:2,member:false}},
+      'Zero quantity': {order:{unit_price:'20.00',quantity:0,member:true}}
+    }
+  },
   refunds: {
     hint: 'Try changing 45 to 44 in the draft. Who loses a refund?',
     line: 'facts.defective and',
@@ -86,6 +96,7 @@ function selectPolicy(reset = false) {
   input.value = state.input;
   $('hint').textContent = choices[key].hint;
   $('request').textContent = example.request;
+  $('scope').hidden = !example.domain;
   $('presets').replaceChildren();
   for (const [label, value] of Object.entries(choices[key].presets)) {
     action($('presets'), label, () => replay(value));
@@ -140,11 +151,11 @@ function renderRegions(report) {
   const regions = $('regions');
   regions.replaceChildren();
   if (!report.ok) {
-    $('coverage').textContent = 'Full comparison unavailable';
+    $('coverage').textContent = example.domain ? 'Bounded comparison unavailable' : 'Full comparison unavailable';
     node(regions,'p',diagnostic(report.diagnostic),'error');
     return;
   }
-  $('coverage').textContent = report.changedRegions + ' of ' + report.regionsCompared + ' input regions changed';
+  $('coverage').textContent = report.changedRegions + ' of ' + report.regionsCompared + (example.domain ? ' bounded inputs changed' : ' input regions changed');
   if (!report.changes.length) node(regions,'p','All compared outcomes agree.');
   for (const change of report.changes) {
     const item = node(regions,'article','');
@@ -200,7 +211,8 @@ try {
   examples = await data.json();
   host = await createPreview(await wasm.arrayBuffer());
   for (const id of ['policy','source','input','run','reset']) $(id).disabled = false;
-  if (new URLSearchParams(location.search).get('policy') === 'refunds') $('policy').value = 'refunds';
+  const selected = new URLSearchParams(location.search).get('policy');
+  if (Object.hasOwn(choices, selected)) $('policy').value = selected;
   $('policy').onchange = () => selectPolicy();
   $('reset').onclick = () => selectPolicy(true);
   $('original').onclick = () => view(true);

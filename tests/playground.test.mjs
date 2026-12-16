@@ -41,3 +41,23 @@ test('edited source, rejected inputs and malformed policies remain distinct', as
   assert.throws(() => requestText(e,e.draft,'{},"request":"other"'));
   assert.equal(display(decode('9007199254740993')), '9007199254740993');
 });
+
+test('volume discount compares the fixed order domain independently of the edited request', async () => {
+  const e = examples.pricing;
+  const result = await run(e);
+  assert.ok(result.validation.ok);
+  assert.equal(result.baseline.result.quote.total,'36');
+  assert.equal(result.execution.result.quote.total,'34');
+  assert.equal(result.comparison.regionsCompared,88);
+  assert.equal(result.comparison.changedRegions,12);
+  const edited = await run(e,e.draft.replace('>= 20.0','>= 20.01'));
+  assert.equal(edited.execution.result.quote.total,'36');
+  assert.equal(edited.comparison.changedRegions,10);
+  assert.ok(edited.validation.results.some(row => !row.ok));
+  const outside = await run(e,e.draft,'{"order":{"member":true,"quantity":4,"unit_price":"25"}}');
+  assert.equal(outside.execution.result.quote.total,'85');
+  assert.deepEqual(outside.comparison,result.comparison);
+  const invalid = await run({...e,domain:{}});
+  assert.equal(invalid.comparison.ok,false);
+  assert.equal(invalid.execution.result.quote.total,'34');
+});

@@ -54,3 +54,5 @@ details p, .step { font-size: .84rem; padding: 6px 0; overflow-wrap: anywhere; }
   .intro, .bar { gap: 16px; }
   main { padding-top: 22px; }
 }
+
+#scope { margin: 0 16px 14px; font-size: .86rem; color: var(--muted); }

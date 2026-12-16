@@ -4,7 +4,7 @@ export function requestText(example, draft, input) {
   JSON.parse(input);
   const bundle = source => ({entry:'policy.gwt', modules:{'policy.gwt':source}});
   const envelope = JSON.stringify({
-    bundle:bundle(draft), baseline:bundle(example.original), request:example.request,
+    domain:example.domain, bundle:bundle(draft), baseline:bundle(example.original), request:example.request,
     limits:{execution:{steps:100000, evidenceBytes:1048576, textBytes:1048576}, callDepth:64}
   });
   return envelope.slice(0,-1) + ',"input":' + input + '}';

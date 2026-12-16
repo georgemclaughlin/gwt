@@ -56,6 +56,25 @@ async function exercise(browser, width) {
     await wait('status','Line 1');
     await page.click('#reset');
     await ready();
+    await page.selectOption('#policy','pricing');
+    await ready();
+    await wait('scope','88 orders');
+    await wait('coverage','12 of 88 bounded inputs changed');
+    await wait('before','36');
+    await wait('after','34');
+    await page.getByText('One cent below',{exact:true}).click();
+    await ready();
+    await wait('change','Unchanged');
+    await wait('after','35.982');
+    await page.getByText('At threshold',{exact:true}).click();
+    await ready();
+    const pricing = await page.inputValue('#source');
+    await page.fill('#source',pricing.replace('>= 20.0','>= 20.01'));
+    await page.click('#run');
+    await ready();
+    await wait('coverage','10 of 88 bounded inputs changed');
+    await wait('after','36');
+    await wait('scenarios','Failed');
     assert.deepEqual(errors,[]);
     console.log(width + 'px passed');
   } catch (error) {
