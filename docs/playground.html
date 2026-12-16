@@ -26,9 +26,13 @@
 <noscript>This playground needs JavaScript and WebAssembly. <a href="policy-review.html">Read the offline reports.</a></noscript>
 <div class="workspace">
   <section class="panel source">
-    <div class="heading"><h2>Policy source</h2><div class="switch"><button id="original" aria-pressed="false">Original</button><button id="draft" aria-pressed="true">Draft</button></div></div>
-    <div class="editor"><pre id="lines" aria-hidden="true"></pre>
+    <div class="heading"><h2>Policy source</h2><div class="switch" role="group" aria-label="Source view"><button id="original" aria-pressed="false">Original</button><button id="draft" aria-pressed="true">Draft</button><button id="diff" aria-pressed="false" disabled>Diff</button></div></div>
+    <div class="editor" id="editor"><pre id="lines" aria-hidden="true"></pre>
     <textarea id="source" wrap="off" spellcheck="false" autocapitalize="off" aria-label="Draft policy source" disabled></textarea></div>
+    <div id="comparison" hidden>
+      <div class="diff-tools"><span id="counts"></span><label><input type="checkbox" id="all-lines"> Show all lines</label></div>
+      <div id="changes" tabindex="0" role="region" aria-label="Source changes from original to draft"></div>
+    </div>
     <div class="foot"><span id="position"></span><span>Ctrl / ⌘ + Enter to run</span></div>
   </section>
   <div class="stack">

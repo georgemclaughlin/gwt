@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {decode, requestText, display} from '../docs/playground/model.mjs';
+import {decode, requestText, display, sourceDiff} from '../docs/playground/model.mjs';
 
 const asset = file => readFileSync(new URL('../docs/playground/' + file, import.meta.url));
 const examples = JSON.parse(asset('examples.json'));
@@ -60,4 +60,22 @@ test('volume discount compares the fixed order domain independently of the edite
   const invalid = await run({...e,domain:{}});
   assert.equal(invalid.comparison.ok,false);
   assert.equal(invalid.execution.result.quote.total,'34');
+});
+
+test('source diffs preserve both documents and their exact line positions', () => {
+  for (const [original,draft] of [
+    ['a\nb\nc','a\nx\nc'], ['a\nb\na\n','a\na\n'], ['', 'first'], ['last',''],
+    ['a\n','a'], ['  a',' a'], ['a\nb','z\na\nb\nc'],
+    ...Object.values(examples).map(e => [e.original,e.draft])
+  ]) {
+    const rows = sourceDiff(original,draft);
+    for (const [key,text] of [['old',original],['line',draft]]) {
+      const side = rows.filter(r => r[key] !== null);
+      assert.equal(side.map(r => r.text).join('\n'), text);
+      assert.ok(side.every((r,i) => r[key] === i+1));
+    }
+  }
+  assert.deepEqual(sourceDiff('same','same'),[]);
+  assert.equal(sourceDiff('a','x\n'.repeat(3000)),null);
+  assert.deepEqual(sourceDiff('a\nb','a\nc').map(r => r.kind),['same','removed','added']);
 });

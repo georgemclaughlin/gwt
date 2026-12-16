@@ -1,5 +1,5 @@
 import {createPreview} from './preview.mjs';
-import {decode, display, requestText} from './model.mjs';
+import {decode, display, requestText, sourceDiff} from './model.mjs';
 
 const $ = id => document.getElementById(id);
 const source = $('source');
@@ -71,12 +71,66 @@ function gutter() {
   $('lines').scrollTop = source.scrollTop;
   position();
 }
+function sourceMode(mode) {
+  for (const id of ['original','draft','diff']) $(id).setAttribute('aria-pressed', String(id === mode));
+  $('comparison').hidden = mode !== 'diff';
+  $('editor').hidden = mode === 'diff';
+}
+
+function showDiff() {
+  sourceMode('diff');
+  const rows = sourceDiff(example.original,state.draft);
+  const panel = $('changes');
+  panel.replaceChildren();
+  panel.scrollTop = 0;
+  $('all-lines').disabled = !rows?.length;
+  $('counts').replaceChildren();
+  $('position').textContent = '';
+  if (!rows?.length) {
+    node(panel,'p',rows ? 'Original and draft are identical.' :
+      'Diff is limited to 3,000 combined lines. You can still edit and run the draft.');
+    return;
+  }
+  $('position').textContent = 'Select − for original or + for draft';
+  for (const kind of ['added','removed']) {
+    const count = rows.filter(row => row.kind === kind).length;
+    node($('counts'),'span',count + ' ' + kind,kind);
+  }
+  let skipped = 0;
+  function gap() {
+    if (skipped) node(panel,'div',skipped + ' unchanged line' + (skipped === 1 ? '' : 's'),'gap');
+    skipped = 0;
+  }
+  for (const [index,row] of rows.entries()) {
+    if (!$('all-lines').checked && rows.slice(Math.max(0,index-2),index+3).every(r => r.kind === 'same')) {
+      skipped++;
+      continue;
+    }
+    gap();
+    const removed = row.kind === 'removed';
+    const changed = row.kind !== 'same';
+    const el = node(panel,changed ? 'button' : 'div','','diff-line ' + row.kind);
+    node(el,'span',row.old ?? '');
+    node(el,'span',row.line ?? '');
+    node(el,'b',changed ? (removed ? '−' : '+') : '');
+    node(el,'code',row.text);
+    if (changed) {
+      const line = removed ? row.old : row.line;
+      const label = (removed ? 'Open original' : 'Edit draft') + ' line ' + line;
+      el.title = label;
+      el.setAttribute('aria-label',label + ' · ' + row.text);
+      el.onclick = () => view(removed,line);
+    }
+  }
+  gap();
+}
+
 function view(original, line) {
+  sourceMode(original ? 'original' : 'draft');
   source.readOnly = original;
   source.setAttribute('aria-label', original ? 'Original policy source' : 'Draft policy source');
-  $('original').setAttribute('aria-pressed', String(original));
-  $('draft').setAttribute('aria-pressed', String(!original));
-  source.value = original ? example.original : state.draft;
+  const text = original ? example.original : state.draft;
+  if (source.value !== text) source.value = text;
   const rows = source.value.split('\n');
   const index = line ? line-1 : Math.max(0, rows.findIndex(row => row.includes(choices[$('policy').value].line)));
   const start = rows.slice(0,index).reduce((n,row) => n+row.length+1,0);
@@ -101,7 +155,8 @@ function selectPolicy(reset = false) {
   for (const [label, value] of Object.entries(choices[key].presets)) {
     action($('presets'), label, () => replay(value));
   }
-  view(false);
+  if ($('comparison').hidden) view(false);
+  else showDiff();
   run();
 }
 function replay(value) {
@@ -215,6 +270,9 @@ try {
   if (Object.hasOwn(choices, selected)) $('policy').value = selected;
   $('policy').onchange = () => selectPolicy();
   $('reset').onclick = () => selectPolicy(true);
+  $('diff').disabled = false;
+  $('diff').onclick = showDiff;
+  $('all-lines').onchange = showDiff;
   $('original').onclick = () => view(true);
   $('draft').onclick = () => view(false);
   $('run').onclick = run;
